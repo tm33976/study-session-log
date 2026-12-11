@@ -13,4 +13,12 @@ describe("Asia/Kolkata week", () => {
     assert.equal(range.weekStart.toISOString(), "2026-12-06T18:30:00.000Z");
     assert.equal(range.weekEnd.toISOString(), "2026-12-13T18:30:00.000Z");
   });
+
+  test("keeps Sunday in the same week", () => {
+    // Sunday 13 Dec 2026, 23:30 in Asia/Kolkata.
+    const sunday = new Date("2026-12-13T18:00:00.000Z");
+    const range = getWeekRange(sunday);
+    assert.equal(range.weekStartDate, "2026-12-07");
+    assert.equal(range.weekEndDate, "2026-12-13");
+  });
 });
