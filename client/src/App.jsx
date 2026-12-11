@@ -615,9 +615,11 @@ function Dashboard({ sessions, summary, loading }) {
   }, [sessions, summary]);
 
   return (
-    <section className="panel" id="panel-dashboard" aria-labelledby="nav-dashboard">
-      <p className="kicker">Dashboard</p>
-      <h2>Remember what you studied.</h2>
+    <>
+      <h2 className="dashboard-title" id="dashboard-heading">
+        Remember what you studied
+      </h2>
+      <section className="panel" id="panel-dashboard" aria-labelledby="dashboard-heading">
       {loading && sessions.length === 0 ? <p className="hint">Loading…</p> : null}
       <div className="metrics">
         <article className="metric">
@@ -684,7 +686,8 @@ function Dashboard({ sessions, summary, loading }) {
         <p className="empty">No sessions yet.</p>
       )}
       {stats.totalSessions > 0 && stats.mistakes === 0 ? <p className="hint">No mistakes logged.</p> : null}
-    </section>
+      </section>
+    </>
   );
 }
 

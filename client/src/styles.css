@@ -84,6 +84,11 @@ button:disabled { cursor: wait; opacity: 0.65; }
 
 .main > * { width: min(720px, 100%); }
 
+.dashboard-title {
+  margin: 0 0 16px;
+  text-align: center;
+}
+
 .mark {
   margin: 0 0 8px;
   font-size: 0.78rem;
