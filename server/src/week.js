@@ -69,3 +69,32 @@ export function hoursFromMinutes(minutes) {
   if (minutes == null) return null;
   return Math.round((minutes / 60) * 10) / 10;
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function parseYmd(ymd) {
+  const [year, month, day] = ymd.split("-").map(Number);
+  return { year, month, day };
+}
+
+// This week plus the following weeks, Monday–Sunday in Asia/Kolkata.
+export function upcomingWeeks(count = 8, date = new Date()) {
+  const weeks = [];
+  let instant = date;
+  for (let index = 0; index < count; index += 1) {
+    const range = getWeekRange(instant);
+    weeks.push(range);
+    instant = new Date(range.weekEnd.getTime());
+  }
+  return weeks;
+}
+
+export function weekChoiceLabel(range, { current = false } = {}) {
+  const start = parseYmd(range.weekStartDate);
+  const end = parseYmd(range.weekEndDate);
+  const span =
+    start.month === end.month
+      ? `${start.day}–${end.day} ${MONTHS[end.month - 1]}`
+      : `${start.day} ${MONTHS[start.month - 1]}–${end.day} ${MONTHS[end.month - 1]}`;
+  return current ? `This week (${span})` : span;
+}

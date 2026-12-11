@@ -28,7 +28,7 @@ body {
   min-height: 100vh;
 }
 
-button, input, textarea { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
 
 button { cursor: pointer; }
 
@@ -312,7 +312,7 @@ label {
   flex: 0 0 auto;
 }
 
-input, textarea {
+input, textarea, select {
   width: 100%;
   padding: 11px 12px;
   border: 1px solid #d5deda;
@@ -321,7 +321,7 @@ input, textarea {
   font-weight: 400;
 }
 
-input:focus, textarea:focus {
+input:focus, textarea:focus, select:focus {
   outline: 3px solid rgba(12, 110, 98, 0.2);
   border-color: var(--accent);
 }
@@ -386,6 +386,8 @@ button.danger {
 }
 
 .goal-fields button { width: 100%; }
+
+.week-field { grid-column: 1 / -1; }
 
 .chips {
   display: flex;

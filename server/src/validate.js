@@ -1,3 +1,5 @@
+import { upcomingWeeks } from "./week.js";
+
 const SUBJECT_MAX = 80;
 const TOPIC_MAX = 160;
 const NOTE_MAX = 2000;
@@ -104,6 +106,21 @@ export function validateGoal(body) {
     errors.push("targetMinutes must be a whole number from 1 to 10080");
   } else {
     value.targetMinutes = body.targetMinutes;
+  }
+
+  const weeks = upcomingWeeks(8);
+  const requested = body.weekStart;
+  const week =
+    requested == null || requested === ""
+      ? weeks[0]
+      : weeks.find((item) => item.weekStartDate === requested);
+  if (!week) {
+    errors.push("weekStart must be this week or one of the next 7 weeks");
+  } else {
+    value.weekStart = week.weekStart;
+    value.weekStartDate = week.weekStartDate;
+    value.weekEndDate = week.weekEndDate;
+    value.timezone = week.timezone;
   }
 
   return { errors, value };

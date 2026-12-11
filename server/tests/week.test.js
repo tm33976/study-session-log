@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { getWeekRange, hoursFromMinutes } from "../src/week.js";
+import { getWeekRange, hoursFromMinutes, upcomingWeeks, weekChoiceLabel } from "../src/week.js";
 
 describe("Asia/Kolkata week", () => {
   test("runs Monday through Sunday", () => {
@@ -28,6 +28,17 @@ describe("Asia/Kolkata week", () => {
     const range = getWeekRange(monday);
     assert.equal(range.weekStartDate, "2026-12-14");
     assert.equal(range.weekEndDate, "2026-12-20");
+  });
+
+  test("labels this week and the following Mondays", () => {
+    const friday = new Date("2026-12-11T04:30:00.000Z");
+    const weeks = upcomingWeeks(8, friday);
+    assert.equal(weeks.length, 8);
+    assert.equal(weekChoiceLabel(weeks[0], { current: true }), "This week (7–13 Dec)");
+    assert.equal(weekChoiceLabel(weeks[1]), "14–20 Dec");
+    assert.equal(weeks[1].weekStartDate, "2026-12-14");
+    assert.equal(weekChoiceLabel(weeks[3]), "28 Dec–3 Jan");
+    assert.equal(weeks[7].weekStartDate, "2027-01-25");
   });
 
   test("converts minutes to hours", () => {

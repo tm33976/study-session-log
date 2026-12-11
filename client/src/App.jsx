@@ -10,6 +10,7 @@ import {
   setGoal,
   updateSession,
 } from "./api.js";
+import { upcomingWeeks, weekChoiceLabel } from "../../server/src/week.js";
 
 const emptyForm = {
   subject: "",
@@ -71,7 +72,19 @@ export default function App() {
   const [filterDraft, setFilterDraft] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
-  const [goal, setGoalForm] = useState({ subject: "", targetMinutes: "" });
+  const weekChoices = useMemo(
+    () =>
+      upcomingWeeks(8).map((range, index) => ({
+        value: range.weekStartDate,
+        label: weekChoiceLabel(range, { current: index === 0 }),
+      })),
+    [],
+  );
+  const [goal, setGoalForm] = useState(() => ({
+    subject: "",
+    targetMinutes: "",
+    weekStart: upcomingWeeks(8)[0].weekStartDate,
+  }));
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
@@ -247,9 +260,10 @@ export default function App() {
       await setGoal({
         subject: goal.subject.trim(),
         targetMinutes: Number(goal.targetMinutes),
+        weekStart: goal.weekStart,
       });
       setStatus("Weekly goal saved.");
-      setGoalForm({ subject: "", targetMinutes: "" });
+      setGoalForm({ subject: "", targetMinutes: "", weekStart: goal.weekStart });
       await refreshSummary();
     } catch (err) {
       setError(errorText(err));
@@ -477,6 +491,20 @@ export default function App() {
               <p className="hint">Monday–Sunday, Asia/Kolkata. Target minutes for one subject.</p>
             </div>
             <div className="goal-fields">
+              <label className="week-field">
+                Week
+                <select
+                  value={goal.weekStart}
+                  onChange={(event) => setGoalForm((current) => ({ ...current, weekStart: event.target.value }))}
+                  required
+                >
+                  {weekChoices.map((choice) => (
+                    <option key={choice.value} value={choice.value}>
+                      {choice.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label>
                 Subject
                 <input

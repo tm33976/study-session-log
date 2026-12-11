@@ -7,7 +7,7 @@ import { createApp } from "../src/app.js";
 import { errorHandler } from "../src/errorHandler.js";
 import { Session } from "../src/models/Session.js";
 import { Goal } from "../src/models/Goal.js";
-import { getWeekRange } from "../src/week.js";
+import { getWeekRange, upcomingWeeks } from "../src/week.js";
 
 const app = createApp();
 let mongo;
@@ -224,6 +224,28 @@ describe("weekly summary", () => {
 
     const all = await request(app).get("/api/summary");
     assert.equal(all.body.minutesLogged, 120);
+
+    const nextWeek = upcomingWeeks(8)[1];
+    const future = await request(app)
+      .put("/api/goals")
+      .send({ subject: "Chemistry", targetMinutes: 90, weekStart: nextWeek.weekStartDate });
+    assert.equal(future.status, 200);
+    assert.equal(future.body.weekStart, nextWeek.weekStartDate);
+    assert.equal(future.body.weekEnd, nextWeek.weekEndDate);
+    const stored = await Goal.findOne({ subjectKey: "chemistry" });
+    assert.equal(stored.weekStart.toISOString(), nextWeek.weekStart.toISOString());
+    const afterFuture = await request(app).get("/api/summary");
+    assert.equal(afterFuture.body.minutesLogged, 120);
+    assert.equal(
+      afterFuture.body.bySubject.some((row) => row.subject === "Chemistry"),
+      false,
+    );
+
+    const rejected = await request(app)
+      .put("/api/goals")
+      .send({ subject: "Chemistry", targetMinutes: 90, weekStart: "2020-01-06" });
+    assert.equal(rejected.status, 400);
+    assert.match(rejected.body.error, /week/i);
 
     const missingGoal = await request(app).put("/api/goals").send({ subject: "Physics" });
     assert.equal(missingGoal.status, 400);

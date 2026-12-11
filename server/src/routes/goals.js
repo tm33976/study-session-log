@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { Goal } from "../models/Goal.js";
 import { validateGoal } from "../validate.js";
-import { getWeekRange, hoursFromMinutes } from "../week.js";
+import { hoursFromMinutes } from "../week.js";
 import { asyncHandler } from "../asyncHandler.js";
 
 export const goalsRouter = Router();
@@ -15,14 +15,13 @@ goalsRouter.put(
       return;
     }
 
-    const week = getWeekRange();
     const update = {
       subject: value.subject,
       subjectKey: value.subjectKey,
       targetMinutes: value.targetMinutes,
-      weekStart: week.weekStart,
+      weekStart: value.weekStart,
     };
-    const filter = { weekStart: week.weekStart, subjectKey: value.subjectKey };
+    const filter = { weekStart: value.weekStart, subjectKey: value.subjectKey };
     let goal;
     try {
       goal = await Goal.findOneAndUpdate(filter, update, {
@@ -39,9 +38,9 @@ goalsRouter.put(
       subject: goal.subject,
       targetMinutes: goal.targetMinutes,
       targetHours: hoursFromMinutes(goal.targetMinutes),
-      timezone: week.timezone,
-      weekStart: week.weekStartDate,
-      weekEnd: week.weekEndDate,
+      timezone: value.timezone,
+      weekStart: value.weekStartDate,
+      weekEnd: value.weekEndDate,
     });
   }),
 );
