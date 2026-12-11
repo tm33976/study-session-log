@@ -55,3 +55,19 @@ describe("cors", () => {
     }
   });
 });
+
+describe("sessions", () => {
+  test("creates a session", async () => {
+    const res = await request(app).post("/api/sessions").send(payload());
+    assert.equal(res.status, 201);
+    assert.equal(res.body.subject, "Physics");
+    assert.equal(res.body.topic, "Newton's laws");
+    assert.equal(res.body.minutes, 45);
+    assert.equal(res.body.note, "Chapter 3 examples");
+    assert.equal(res.body.nextTime, "Try the pulley problems");
+    assert.equal(res.body.mistake, "Forgot the normal force");
+    assert.equal(res.body.mistakeFixed, false);
+    assert.ok(res.body.id);
+    assert.ok(res.body.createdAt);
+  });
+});
