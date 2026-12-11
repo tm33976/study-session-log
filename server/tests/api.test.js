@@ -155,3 +155,55 @@ describe("sessions", () => {
     assert.match(removed.body.error, /invalid session id/i);
   });
 });
+
+describe("weekly summary", () => {
+  test("compares minutes logged this week with the goal", async () => {
+    const first = await request(app).post("/api/sessions").send(payload({ minutes: 40 }));
+    const second = await request(app)
+      .post("/api/sessions")
+      .send(payload({ minutes: 50, topic: "Friction" }));
+    assert.equal(first.status, 201);
+    assert.equal(second.status, 201);
+    await request(app)
+      .post("/api/sessions")
+      .send(payload({ subject: "History", topic: "Mauryan administration", minutes: 30 }));
+
+    const goal = await request(app).put("/api/goals").send({ subject: "Physics", targetMinutes: 300 });
+    assert.equal(goal.status, 200);
+    assert.equal(goal.body.targetMinutes, 300);
+    assert.equal(goal.body.timezone, "Asia/Kolkata");
+
+    const updated = await request(app).put("/api/goals").send({ subject: "physics", targetMinutes: 180 });
+    assert.equal(updated.status, 200);
+    assert.equal(await Goal.countDocuments(), 1);
+
+    const res = await request(app).get("/api/summary").query({ subject: "Physics" });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.timezone, "Asia/Kolkata");
+    assert.equal(res.body.minutesLogged, 90);
+    assert.equal(res.body.targetMinutes, 180);
+    assert.equal(res.body.hoursLogged, 1.5);
+    assert.equal(res.body.targetHours, 3);
+    assert.ok(res.body.weekStart);
+    assert.ok(res.body.weekEnd);
+
+    const range = getWeekRange();
+    await Session.create({
+      subject: "Physics",
+      topic: "Last week",
+      minutes: 200,
+      createdAt: new Date(range.weekStart.getTime() - 60 * 1000),
+    });
+
+    const again = await request(app).get("/api/summary").query({ subject: "Physics" });
+    assert.equal(again.body.minutesLogged, 90);
+    assert.equal(again.body.targetMinutes, 180);
+
+    const all = await request(app).get("/api/summary");
+    assert.equal(all.body.minutesLogged, 120);
+
+    const missingGoal = await request(app).put("/api/goals").send({ subject: "Physics" });
+    assert.equal(missingGoal.status, 400);
+    assert.match(missingGoal.body.error, /targetMinutes/i);
+  });
+});
