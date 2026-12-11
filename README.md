@@ -82,3 +82,28 @@ npm install
 cd ../client
 npm install
 ```
+
+## How to run
+
+Start MongoDB locally, or set `MONGO_URI` to a database you can reach.
+
+In one terminal:
+
+```bash
+cd server
+npm run dev
+```
+
+The API listens on `http://localhost:5000` (or whatever `PORT` is in `.env`).
+
+In a second terminal:
+
+```bash
+cd client
+npm run dev
+```
+
+Open `http://localhost:5173`. The Vite dev server proxies `/api` to the API. Leave `VITE_API_URL` empty for that. The proxy address is only for the dev server. A production build does not call localhost.
+
+For a one-off API start without file watching, run `npm start` inside `server`.
+
