@@ -60,3 +60,31 @@ sessionsRouter.get(
     res.json(docs.map(serialize));
   }),
 );
+
+sessionsRouter.patch(
+  "/:id",
+  asyncHandler(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      badId(res);
+      return;
+    }
+    const { errors, value } = validateSession(req.body, { partial: true });
+    if (errors.length) {
+      res.status(400).json({ error: errors[0], details: errors });
+      return;
+    }
+    if (Object.keys(value).length === 0) {
+      res.status(400).json({ error: "No fields to update" });
+      return;
+    }
+    const doc = await Session.findByIdAndUpdate(req.params.id, value, {
+      returnDocument: "after",
+      runValidators: true,
+    });
+    if (!doc) {
+      res.status(404).json({ error: "Session not found" });
+      return;
+    }
+    res.json(serialize(doc));
+  }),
+);
