@@ -64,3 +64,8 @@ export function getWeekRange(date = new Date()) {
     weekEndDate: formatYmd(sunday),
   };
 }
+
+export function hoursFromMinutes(minutes) {
+  if (minutes == null) return null;
+  return Math.round((minutes / 60) * 10) / 10;
+}
