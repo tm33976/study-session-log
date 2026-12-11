@@ -3,6 +3,7 @@ const base = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 async function request(path, options = {}) {
   const response = await fetch(`${base}${path}`, {
     ...options,
+    cache: "no-store",
     headers: {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers || {}),

@@ -85,17 +85,19 @@ export default function App() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const dialogRef = useRef(null);
+  const dataEpoch = useRef(0);
 
   useEffect(() => {
+    const epochAtStart = dataEpoch.current;
     let cancelled = false;
     Promise.all([listSessions(), getSummary()])
       .then(([list, nextSummary]) => {
-        if (cancelled) return;
+        if (cancelled || dataEpoch.current !== epochAtStart) return;
         setSessions(list);
         setSummary(nextSummary);
       })
       .catch((err) => {
-        if (!cancelled) setError(errorText(err));
+        if (!cancelled && dataEpoch.current === epochAtStart) setError(errorText(err));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -133,7 +135,9 @@ export default function App() {
   }
 
   async function refreshSummary() {
+    const epochAtStart = dataEpoch.current;
     const nextSummary = await getSummary();
+    if (dataEpoch.current !== epochAtStart) return;
     setSummary(nextSummary);
   }
 
@@ -147,6 +151,8 @@ export default function App() {
 
   async function onSubmit(event) {
     event.preventDefault();
+    dataEpoch.current += 1;
+    const epochAtStart = dataEpoch.current;
     setSaving(true);
     setError("");
     setStatus("");
@@ -154,11 +160,15 @@ export default function App() {
       const body = sessionBody(form);
       if (editingId) {
         const updated = await updateSession(editingId, body);
+        if (dataEpoch.current !== epochAtStart) return;
         setSessions((list) => replaceSession(list, updated));
         setStatus("Session updated.");
       } else {
         const created = await createSession(body);
-        setSessions((list) => [created, ...list.filter((item) => item.id !== created.id)]);
+        const list = await listSessions();
+        if (dataEpoch.current !== epochAtStart) return;
+        const saved = list.some((item) => item.id === created.id) ? list : [created, ...list];
+        setSessions(saved);
         setStatus("Session logged.");
       }
       setForm(emptyForm);
@@ -199,11 +209,14 @@ export default function App() {
     event.preventDefault();
     const session = pendingDelete;
     if (!session) return;
+    dataEpoch.current += 1;
+    const epochAtStart = dataEpoch.current;
     setDeleting(true);
     setError("");
     setStatus("");
     try {
       await deleteSession(session.id);
+      if (dataEpoch.current !== epochAtStart) return;
       if (editingId === session.id) onCancelEdit();
       setSessions((list) => list.filter((item) => item.id !== session.id));
       setPendingDelete(null);
@@ -218,6 +231,7 @@ export default function App() {
   }
 
   async function onToggleFixed(session) {
+    dataEpoch.current += 1;
     setError("");
     const previous = session.mistakeFixed;
     setSessions((list) =>
@@ -246,6 +260,7 @@ export default function App() {
 
   async function onSaveGoal(event) {
     event.preventDefault();
+    dataEpoch.current += 1;
     setSaving(true);
     setError("");
     setStatus("");
