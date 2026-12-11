@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
 import { createApp } from "../src/app.js";
+import { errorHandler } from "../src/errorHandler.js";
 import { Session } from "../src/models/Session.js";
 import { Goal } from "../src/models/Goal.js";
 import { getWeekRange } from "../src/week.js";
@@ -53,6 +54,28 @@ describe("cors", () => {
     } finally {
       delete process.env.CLIENT_ORIGIN;
     }
+  });
+});
+
+describe("request body", () => {
+  test("rejects invalid JSON from the platform parser", () => {
+    const err = new Error("Invalid JSON");
+    err.statusCode = 400;
+    let status;
+    let body;
+    const res = {
+      headersSent: false,
+      status(code) {
+        status = code;
+        return this;
+      },
+      json(payload) {
+        body = payload;
+      },
+    };
+    errorHandler(err, {}, res, () => {});
+    assert.equal(status, 400);
+    assert.match(body.error, /json/i);
   });
 });
 

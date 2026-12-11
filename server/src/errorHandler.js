@@ -4,7 +4,12 @@ export function errorHandler(err, req, res, next) {
     return;
   }
 
-  if (err instanceof SyntaxError && err.status === 400 && Object.hasOwn(err, "body")) {
+  const status = err.status || err.statusCode;
+  const invalidJson =
+    err.type === "entity.parse.failed" ||
+    (err instanceof SyntaxError && status === 400) ||
+    (status === 400 && err.message === "Invalid JSON");
+  if (invalidJson) {
     res.status(400).json({ error: "Request body must be valid JSON" });
     return;
   }
