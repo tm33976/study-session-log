@@ -260,7 +260,26 @@ button.danger {
   border-top: 1px solid var(--line);
 }
 
-.goal h2 { margin-bottom: 6px; }
+.goal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.goal h2 { margin: 0 0 8px; }
+
+.goal .hint { margin: 0 0 8px; }
+
+.goal-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.goal-fields button { width: 100%; }
 
 .chips {
   display: flex;
@@ -362,14 +381,82 @@ button.chip[aria-pressed="true"] {
 
 .confirm .actions { justify-content: flex-end; }
 
+@media (min-width: 861px) {
+  .shell {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 0;
+    overflow: hidden;
+  }
+
+  .hero { margin-bottom: 8px; align-items: center; }
+  .mark { margin-bottom: 2px; }
+  h1 { max-width: none; font-size: 1.65rem; line-height: 1; }
+  .lede { display: none; }
+
+  .stat { padding: 8px 12px; border-radius: 14px; }
+  .stat strong { margin: 0; font-size: 1.45rem; }
+
+  .panel { padding: 8px 12px; margin-bottom: 8px; }
+  .panel-head h2, .composer h2, .feed h2 { font-size: 1.15rem; }
+  .subject-grid {
+    display: flex;
+    gap: 8px;
+    margin: 6px 0 2px;
+    overflow-x: auto;
+  }
+  .subject-card { flex: 1 1 160px; padding: 8px 10px; }
+  .bar { margin-top: 6px; }
+
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(420px, 480px) minmax(0, 1fr);
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .composer, .feed {
+    padding: 12px;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .feed .sessions { flex: 1; overflow: auto; min-height: 0; }
+  .feed .empty { overflow: auto; }
+
+  .kicker { margin-bottom: 0; font-size: 0.72rem; }
+  .fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; }
+  label { gap: 2px; font-size: 0.75rem; }
+  input, textarea { padding: 6px 8px; border-radius: 8px; }
+  textarea { min-height: 0; height: 46px; }
+  .switch { min-height: 32px; }
+  .actions { margin-top: 6px; }
+  button.primary, button.danger, button.ghost { min-height: 32px; padding: 0 12px; }
+
+  .goal { margin-top: 8px; padding-top: 8px; }
+  .goal h2, .goal .hint { margin: 0; font-size: 0.95rem; }
+  .goal .hint { font-size: 0.75rem; }
+  .goal-fields { grid-template-columns: minmax(0, 1fr) 118px auto; gap: 8px; }
+  .goal-fields button { width: auto; }
+
+  .banner { margin-bottom: 8px; padding: 8px 10px; }
+  .empty { padding: 12px 8px; }
+  .chips { margin-bottom: 8px; }
+}
+
 @media (max-width: 860px) {
   .shell { width: min(100% - 20px, 1120px); padding-top: 18px; }
-  .hero, .workspace, .fields, .panel-head, .filter {
+  .hero, .workspace, .fields, .panel-head, .filter, .goal-fields {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
   .hero > *, .workspace > *, .panel, .feed, .composer { min-width: 0; }
   .span-2 { grid-column: auto; }
-  .stat, .filter, .filter label { width: 100%; }
+  .stat, .filter, .filter label, .goal-fields button { width: 100%; }
+  textarea { height: auto; min-height: 88px; }
   .row-actions button { flex: 1 1 120px; }
 }

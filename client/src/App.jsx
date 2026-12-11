@@ -279,15 +279,11 @@ export default function App() {
                   required
                 />
               </label>
-              <label className="span-2">
+              <label>
                 Topic
                 <input name="topic" value={form.topic} onChange={updateField} maxLength={160} required />
               </label>
-              <label className="span-2">
-                Note
-                <textarea name="note" value={form.note} onChange={updateField} maxLength={2000} rows={3} />
-              </label>
-              <label className="span-2">
+              <label>
                 Next time
                 <input
                   name="nextTime"
@@ -297,11 +293,17 @@ export default function App() {
                   placeholder="What to do next session"
                 />
               </label>
-              <label className="span-2">
+              <label>
+                Note
+                <textarea name="note" value={form.note} onChange={updateField} maxLength={2000} rows={2} />
+              </label>
+              <label>
                 Mistake
                 <input name="mistake" value={form.mistake} onChange={updateField} maxLength={500} />
               </label>
-              <label className="switch span-2">
+            </div>
+            <div className="actions">
+              <label className="switch">
                 <input
                   name="mistakeFixed"
                   type="checkbox"
@@ -310,8 +312,6 @@ export default function App() {
                 />
                 Mistake is fixed
               </label>
-            </div>
-            <div className="actions">
               <button className="primary" type="submit" disabled={saving}>
                 {saving ? "Saving…" : editingId ? "Save changes" : "Add session"}
               </button>
@@ -324,11 +324,12 @@ export default function App() {
           </form>
 
           <form className="goal" onSubmit={onSaveGoal}>
-            <p className="kicker">Monday–Sunday · Asia/Kolkata</p>
-            <h2>Weekly goal</h2>
-            <p className="hint">Set target minutes for one subject.</p>
-            <div className="fields">
-              <label className="span-2">
+            <div className="goal-head">
+              <h2>Weekly goal</h2>
+              <p className="hint">Monday–Sunday, Asia/Kolkata</p>
+            </div>
+            <div className="goal-fields">
+              <label>
                 Subject
                 <input
                   value={goal.subject}
@@ -338,7 +339,7 @@ export default function App() {
                   required
                 />
               </label>
-              <label className="span-2">
+              <label>
                 Target minutes
                 <input
                   type="number"
@@ -353,10 +354,10 @@ export default function App() {
                   required
                 />
               </label>
+              <button className="primary" type="submit" disabled={saving}>
+                Save goal
+              </button>
             </div>
-            <button className="primary" type="submit" disabled={saving}>
-              Save goal
-            </button>
           </form>
           <datalist id="subjects">
             {subjectOptions.map((subject) => (
