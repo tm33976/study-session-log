@@ -21,6 +21,12 @@ const emptyForm = {
   mistakeFixed: false,
 };
 
+const tabs = [
+  { id: "log", label: "Log" },
+  { id: "sessions", label: "Sessions" },
+  { id: "week", label: "This week" },
+];
+
 function errorText(error) {
   if (error.details?.length) return error.details.join(" ");
   return error.message;
@@ -44,10 +50,23 @@ function subjectHue(subject) {
   return hash;
 }
 
+function tabFromHash() {
+  const name = window.location.hash.replace("#", "");
+  return tabs.some((tab) => tab.id === name) ? name : "log";
+}
+
+function replaceSession(list, session) {
+  const index = list.findIndex((item) => item.id === session.id);
+  if (index === -1) return [session, ...list];
+  const next = list.slice();
+  next[index] = session;
+  return next;
+}
+
 export default function App() {
+  const [tab, setTab] = useState(tabFromHash);
   const [sessions, setSessions] = useState([]);
   const [summary, setSummary] = useState(null);
-  const [subjects, setSubjects] = useState([]);
   const [filter, setFilter] = useState("");
   const [filterDraft, setFilterDraft] = useState("");
   const [form, setForm] = useState(emptyForm);
@@ -61,39 +80,23 @@ export default function App() {
   const [deleting, setDeleting] = useState(false);
   const dialogRef = useRef(null);
 
-  function rememberSubjects(list, nextSummary) {
-    setSubjects((current) => {
-      const names = new Set(current);
-      for (const session of list) names.add(session.subject);
-      for (const row of nextSummary?.bySubject || []) {
-        if (row.subject) names.add(row.subject);
-      }
-      return [...names].sort((a, b) => a.localeCompare(b));
-    });
-  }
-
-  async function load(nextFilter = filter) {
-    setLoading(true);
-    setError("");
-    try {
-      const [list, nextSummary] = await Promise.all([
-        listSessions(nextFilter),
-        getSummary(),
-      ]);
-      setSessions(list);
-      setSummary(nextSummary);
-      rememberSubjects(list, nextSummary);
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    load("");
-    // The first load is intentionally once. Later actions call load() themselves.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    Promise.all([listSessions(), getSummary()])
+      .then(([list, nextSummary]) => {
+        if (cancelled) return;
+        setSessions(list);
+        setSummary(nextSummary);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(errorText(err));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -103,7 +106,31 @@ export default function App() {
     if (!pendingDelete && dialog.open) dialog.close();
   }, [pendingDelete]);
 
-  const subjectOptions = useMemo(() => subjects, [subjects]);
+  const subjectOptions = useMemo(() => {
+    const names = new Set();
+    for (const session of sessions) names.add(session.subject);
+    for (const row of summary?.bySubject || []) {
+      if (row.subject) names.add(row.subject);
+    }
+    return [...names].sort((a, b) => a.localeCompare(b));
+  }, [sessions, summary]);
+
+  const visibleSessions = useMemo(() => {
+    const subject = filter.trim().toLowerCase();
+    if (!subject) return sessions;
+    return sessions.filter((session) => session.subject.toLowerCase() === subject);
+  }, [sessions, filter]);
+
+  function openTab(next) {
+    setTab(next);
+    const url = `${window.location.pathname}${window.location.search}#${next}`;
+    window.history.replaceState(null, "", url);
+  }
+
+  async function refreshSummary() {
+    const nextSummary = await getSummary();
+    setSummary(nextSummary);
+  }
 
   function updateField(event) {
     const { name, value, type, checked } = event.target;
@@ -119,16 +146,19 @@ export default function App() {
     setError("");
     setStatus("");
     try {
+      const body = sessionBody(form);
       if (editingId) {
-        await updateSession(editingId, sessionBody(form));
+        const updated = await updateSession(editingId, body);
+        setSessions((list) => replaceSession(list, updated));
         setStatus("Session updated.");
       } else {
-        await createSession(sessionBody(form));
+        const created = await createSession(body);
+        setSessions((list) => [created, ...list.filter((item) => item.id !== created.id)]);
         setStatus("Session logged.");
       }
       setForm(emptyForm);
       setEditingId(null);
-      await load(filter);
+      await refreshSummary();
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -148,7 +178,7 @@ export default function App() {
       mistakeFixed: session.mistakeFixed,
     });
     setStatus("");
-    document.getElementById("session-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    openTab("log");
   }
 
   function onCancelEdit() {
@@ -170,9 +200,10 @@ export default function App() {
     try {
       await deleteSession(session.id);
       if (editingId === session.id) onCancelEdit();
+      setSessions((list) => list.filter((item) => item.id !== session.id));
       setPendingDelete(null);
       setStatus("Session deleted.");
-      await load(filter);
+      await refreshSummary();
     } catch (err) {
       setError(errorText(err));
       setPendingDelete(null);
@@ -183,10 +214,17 @@ export default function App() {
 
   async function onToggleFixed(session) {
     setError("");
+    const previous = session.mistakeFixed;
+    setSessions((list) =>
+      list.map((item) => (item.id === session.id ? { ...item, mistakeFixed: !previous } : item)),
+    );
     try {
-      await updateSession(session.id, { mistakeFixed: !session.mistakeFixed });
-      await load(filter);
+      const updated = await updateSession(session.id, { mistakeFixed: !previous });
+      setSessions((list) => replaceSession(list, updated));
     } catch (err) {
+      setSessions((list) =>
+        list.map((item) => (item.id === session.id ? { ...item, mistakeFixed: previous } : item)),
+      );
       setError(errorText(err));
     }
   }
@@ -194,7 +232,6 @@ export default function App() {
   function applyFilter(next) {
     setFilter(next);
     setFilterDraft(next);
-    load(next);
   }
 
   function onFilter(event) {
@@ -214,7 +251,7 @@ export default function App() {
       });
       setStatus("Weekly goal saved.");
       setGoalForm({ subject: "", targetMinutes: "" });
-      await load(filter);
+      await refreshSummary();
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -232,8 +269,24 @@ export default function App() {
             Write the subject, the topic, and the minutes before you close the book. Next time starts from this note.
           </p>
         </div>
-        <WeekStat summary={summary} loading={loading} />
       </header>
+
+      <div className="tabs" role="tablist" aria-label="Sections">
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`tab-${item.id}`}
+            aria-selected={tab === item.id}
+            aria-controls={`panel-${item.id}`}
+            tabIndex={tab === item.id ? 0 : -1}
+            onClick={() => openTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
 
       {error ? (
         <p className="banner error" role="alert">
@@ -246,12 +299,10 @@ export default function App() {
         </p>
       ) : null}
 
-      <WeekPanel summary={summary} loading={loading} />
-
-      <div className="workspace">
-        <section className="composer" id="session-form">
+      {tab === "log" ? (
+        <section className="composer" id="panel-log" role="tabpanel" aria-labelledby="tab-log">
           <p className="kicker">{editingId ? "Editing" : "New entry"}</p>
-          <h2>{editingId ? "Edit session" : "Log a session"}</h2>
+          <h2 id="session-form">{editingId ? "Edit session" : "Log a session"}</h2>
           <form onSubmit={onSubmit}>
             <div className="fields">
               <label>
@@ -279,11 +330,15 @@ export default function App() {
                   required
                 />
               </label>
-              <label>
+              <label className="span-2">
                 Topic
                 <input name="topic" value={form.topic} onChange={updateField} maxLength={160} required />
               </label>
-              <label>
+              <label className="span-2">
+                Note
+                <textarea name="note" value={form.note} onChange={updateField} maxLength={2000} rows={3} />
+              </label>
+              <label className="span-2">
                 Next time
                 <input
                   name="nextTime"
@@ -293,17 +348,11 @@ export default function App() {
                   placeholder="What to do next session"
                 />
               </label>
-              <label>
-                Note
-                <textarea name="note" value={form.note} onChange={updateField} maxLength={2000} rows={2} />
-              </label>
-              <label>
+              <label className="span-2">
                 Mistake
                 <input name="mistake" value={form.mistake} onChange={updateField} maxLength={500} />
               </label>
-            </div>
-            <div className="actions">
-              <label className="switch">
+              <label className="switch span-2">
                 <input
                   name="mistakeFixed"
                   type="checkbox"
@@ -312,6 +361,8 @@ export default function App() {
                 />
                 Mistake is fixed
               </label>
+            </div>
+            <div className="actions">
               <button className="primary" type="submit" disabled={saving}>
                 {saving ? "Saving…" : editingId ? "Save changes" : "Add session"}
               </button>
@@ -322,51 +373,11 @@ export default function App() {
               ) : null}
             </div>
           </form>
-
-          <form className="goal" onSubmit={onSaveGoal}>
-            <div className="goal-head">
-              <h2>Weekly goal</h2>
-              <p className="hint">Monday–Sunday, Asia/Kolkata</p>
-            </div>
-            <div className="goal-fields">
-              <label>
-                Subject
-                <input
-                  value={goal.subject}
-                  onChange={(event) => setGoalForm((current) => ({ ...current, subject: event.target.value }))}
-                  list="subjects"
-                  maxLength={80}
-                  required
-                />
-              </label>
-              <label>
-                Target minutes
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min="1"
-                  max="10080"
-                  step="1"
-                  value={goal.targetMinutes}
-                  onChange={(event) =>
-                    setGoalForm((current) => ({ ...current, targetMinutes: event.target.value }))
-                  }
-                  required
-                />
-              </label>
-              <button className="primary" type="submit" disabled={saving}>
-                Save goal
-              </button>
-            </div>
-          </form>
-          <datalist id="subjects">
-            {subjectOptions.map((subject) => (
-              <option key={subject} value={subject} />
-            ))}
-          </datalist>
         </section>
+      ) : null}
 
-        <section className="feed">
+      {tab === "sessions" ? (
+        <section className="feed" id="panel-sessions" role="tabpanel" aria-labelledby="tab-sessions">
           <div className="feed-head">
             <div>
               <p className="kicker">Log</p>
@@ -409,7 +420,7 @@ export default function App() {
           ) : null}
           {filter ? <p className="hint">Showing {filter}.</p> : null}
           {loading && sessions.length === 0 ? <p className="hint">Loading sessions…</p> : null}
-          {!loading && sessions.length === 0 ? (
+          {!loading && visibleSessions.length === 0 ? (
             <p className="empty">
               {filter
                 ? "No sessions for that subject."
@@ -417,7 +428,7 @@ export default function App() {
             </p>
           ) : null}
           <div className="sessions">
-            {sessions.map((session) => (
+            {visibleSessions.map((session) => (
               <article key={session.id} className="session">
                 <div className="session-top">
                   <span className="chip" style={{ "--hue": subjectHue(session.subject) }}>
@@ -462,7 +473,55 @@ export default function App() {
             ))}
           </div>
         </section>
-      </div>
+      ) : null}
+
+      {tab === "week" ? (
+        <section className="panel" id="panel-week" role="tabpanel" aria-labelledby="tab-week">
+          <WeekPanel summary={summary} loading={loading} />
+          <form className="goal" onSubmit={onSaveGoal}>
+            <div className="goal-head">
+              <h2>Weekly goal</h2>
+              <p className="hint">Monday–Sunday, Asia/Kolkata. Target minutes for one subject.</p>
+            </div>
+            <div className="goal-fields">
+              <label>
+                Subject
+                <input
+                  value={goal.subject}
+                  onChange={(event) => setGoalForm((current) => ({ ...current, subject: event.target.value }))}
+                  list="subjects"
+                  maxLength={80}
+                  required
+                />
+              </label>
+              <label>
+                Target minutes
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max="10080"
+                  step="1"
+                  value={goal.targetMinutes}
+                  onChange={(event) =>
+                    setGoalForm((current) => ({ ...current, targetMinutes: event.target.value }))
+                  }
+                  required
+                />
+              </label>
+              <button className="primary" type="submit" disabled={saving}>
+                Save goal
+              </button>
+            </div>
+          </form>
+        </section>
+      ) : null}
+
+      <datalist id="subjects">
+        {subjectOptions.map((subject) => (
+          <option key={subject} value={subject} />
+        ))}
+      </datalist>
 
       <dialog
         ref={dialogRef}
@@ -494,28 +553,12 @@ export default function App() {
   );
 }
 
-function WeekStat({ summary, loading }) {
+function WeekPanel({ summary, loading }) {
   const rows = summary?.bySubject || [];
   const logged = rows.filter((row) => row.minutesLogged > 0);
   const comparable = logged.length > 0 && logged.every((row) => row.targetMinutes != null);
   return (
-    <div className="stat">
-      <span>This week</span>
-      <strong>{summary ? formatHours(summary.minutesLogged) || "0 h" : loading ? "…" : "0 h"}</strong>
-      <small>
-        {comparable
-          ? `${summary.minutesLogged} min of ${summary.targetMinutes}`
-          : summary
-            ? `${summary.minutesLogged} min logged`
-            : "Asia/Kolkata"}
-      </small>
-    </div>
-  );
-}
-
-function WeekPanel({ summary, loading }) {
-  return (
-    <section className="panel">
+    <>
       <div className="panel-head">
         <h2>Hours against the goal</h2>
         <p>
@@ -526,9 +569,20 @@ function WeekPanel({ summary, loading }) {
               : "Week unavailable"}
         </p>
       </div>
-      {summary?.bySubject?.length ? (
+      <p className="week-total">
+        <strong>{summary ? formatHours(summary.minutesLogged) || "0 h" : loading ? "…" : "0 h"}</strong>
+        {comparable ? (
+          <span>
+            {" "}
+            done / {formatHours(summary.targetMinutes)} goal ({summary.minutesLogged} min of {summary.targetMinutes})
+          </span>
+        ) : (
+          <span> logged{summary ? ` (${summary.minutesLogged} min)` : ""}</span>
+        )}
+      </p>
+      {rows.length ? (
         <div className="subject-grid">
-          {summary.bySubject.map((row) => {
+          {rows.map((row) => {
             const ratio =
               row.targetMinutes > 0 ? Math.min(100, Math.round((row.minutesLogged / row.targetMinutes) * 100)) : 0;
             return (
@@ -557,6 +611,6 @@ function WeekPanel({ summary, loading }) {
       ) : (
         <p className="hint">{summary ? "No minutes logged this week." : null}</p>
       )}
-    </section>
+    </>
   );
 }
