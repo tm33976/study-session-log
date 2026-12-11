@@ -107,4 +107,27 @@ describe("sessions", () => {
     assert.equal(all.status, 200);
     assert.equal(all.body.length, 2);
   });
+
+  test("updates a session", async () => {
+    const created = await request(app).post("/api/sessions").send(payload());
+    const res = await request(app)
+      .patch(`/api/sessions/${created.body.id}`)
+      .send({ minutes: 60, mistakeFixed: true, nextTime: "Redo the free-body diagram" });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.minutes, 60);
+    assert.equal(res.body.mistakeFixed, true);
+    assert.equal(res.body.nextTime, "Redo the free-body diagram");
+    assert.equal(res.body.topic, "Newton's laws");
+    assert.equal(res.body.subject, "Physics");
+
+    const invalid = await request(app)
+      .patch(`/api/sessions/${created.body.id}`)
+      .send({ minutes: 900 });
+    assert.equal(invalid.status, 400);
+    assert.match(invalid.body.error, /minutes/i);
+
+    const after = await request(app).get("/api/sessions");
+    assert.equal(after.body[0].minutes, 60);
+  });
 });
