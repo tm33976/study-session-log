@@ -44,3 +44,41 @@ function requiredString(body, key, max, errors, value, partial) {
   }
   value[key] = trimmed;
 }
+
+export function validateSession(body, { partial = false } = {}) {
+  if (!isPlainObject(body)) {
+    return { errors: ["Request body must be a JSON object"], value: {} };
+  }
+
+  const errors = [];
+  const value = {};
+
+  requiredString(body, "subject", SUBJECT_MAX, errors, value, partial);
+  requiredString(body, "topic", TOPIC_MAX, errors, value, partial);
+
+  if (!partial || Object.hasOwn(body, "minutes")) {
+    if (!Object.hasOwn(body, "minutes")) {
+      errors.push("minutes is required");
+    } else if (!Number.isInteger(body.minutes) || body.minutes < 1 || body.minutes > MINUTES_MAX) {
+      errors.push("minutes must be a whole number from 1 to 600");
+    } else {
+      value.minutes = body.minutes;
+    }
+  }
+
+  optionalString(body, "note", NOTE_MAX, errors, value);
+  optionalString(body, "nextTime", NEXT_TIME_MAX, errors, value);
+  optionalString(body, "mistake", MISTAKE_MAX, errors, value);
+
+  if (Object.hasOwn(body, "mistakeFixed")) {
+    if (typeof body.mistakeFixed !== "boolean") {
+      errors.push("mistakeFixed must be true or false");
+    } else {
+      value.mistakeFixed = body.mistakeFixed;
+    }
+  } else if (!partial) {
+    value.mistakeFixed = false;
+  }
+
+  return { errors, value };
+}
