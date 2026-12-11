@@ -38,3 +38,25 @@ sessionsRouter.post(
     res.status(201).json(serialize(session));
   }),
 );
+
+sessionsRouter.get(
+  "/",
+  asyncHandler(async (req, res) => {
+    const filter = {};
+    if (req.query.subject !== undefined) {
+      if (typeof req.query.subject !== "string") {
+        res.status(400).json({ error: "subject must be a string" });
+        return;
+      }
+      const subject = req.query.subject.trim();
+      if (subject.length > 80) {
+        res.status(400).json({ error: "subject must be 80 characters or fewer" });
+        return;
+      }
+      if (subject) filter.subject = subject;
+    }
+
+    const docs = await Session.find(filter).collation(collation).sort({ createdAt: -1, _id: -1 });
+    res.json(docs.map(serialize));
+  }),
+);
