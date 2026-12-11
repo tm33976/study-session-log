@@ -286,7 +286,6 @@ export default function App() {
       <aside className="sidebar">
         <div className="brand">
           <p className="mark">Study Session Log</p>
-          <p className="sidebar-title">Remember what you studied.</p>
         </div>
         <nav className="nav" aria-label="Sections">
           {tabs.map((item) => (
@@ -617,8 +616,8 @@ function Dashboard({ sessions, summary, loading }) {
 
   return (
     <section className="panel" id="panel-dashboard" aria-labelledby="nav-dashboard">
-      <p className="kicker">Overview</p>
-      <h2>Dashboard</h2>
+      <p className="kicker">Dashboard</p>
+      <h2>Remember what you studied.</h2>
       {loading && sessions.length === 0 ? <p className="hint">Loading…</p> : null}
       <div className="metrics">
         <article className="metric">
