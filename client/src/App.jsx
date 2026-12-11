@@ -108,12 +108,11 @@ export default function App() {
 
   const subjectOptions = useMemo(() => {
     const names = new Set();
-    for (const session of sessions) names.add(session.subject);
-    for (const row of summary?.bySubject || []) {
-      if (row.subject) names.add(row.subject);
+    for (const session of sessions) {
+      if (session.subject) names.add(session.subject);
     }
     return [...names].sort((a, b) => a.localeCompare(b));
-  }, [sessions, summary]);
+  }, [sessions]);
 
   const visibleSessions = useMemo(() => {
     const subject = filter.trim().toLowerCase();
