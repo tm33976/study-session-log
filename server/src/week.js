@@ -98,3 +98,27 @@ export function weekChoiceLabel(range, { current = false } = {}) {
       : `${start.day} ${MONTHS[start.month - 1]}–${end.day} ${MONTHS[end.month - 1]}`;
   return current ? `This week (${span})` : span;
 }
+
+export function monthTitle(year, month) {
+  return `${MONTHS[month - 1]} ${year}`;
+}
+
+// The Asia/Kolkata week that contains this calendar date.
+export function weekForCalendarDate(ymd) {
+  if (typeof ymd !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+  const { year, month, day } = parseYmd(ymd);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const probe = new Date(Date.UTC(year, month - 1, day) - IST_OFFSET_MS + 12 * 60 * 60 * 1000);
+  const seen = kolkataCalendar(probe);
+  if (formatYmd(seen) !== ymd) return null;
+  return getWeekRange(probe);
+}
+
+// A Monday that is this week or later. Past weeks and non-Mondays are rejected.
+export function goalWeek(weekStartDate, now = new Date()) {
+  const range = weekForCalendarDate(weekStartDate);
+  if (!range || range.weekStartDate !== weekStartDate) return null;
+  const current = getWeekRange(now);
+  if (range.weekStart.getTime() < current.weekStart.getTime()) return null;
+  return range;
+}

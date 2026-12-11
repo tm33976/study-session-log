@@ -10,7 +10,8 @@ import {
   setGoal,
   updateSession,
 } from "./api.js";
-import { upcomingWeeks, weekChoiceLabel } from "../../server/src/week.js";
+import { getWeekRange } from "../../server/src/week.js";
+import WeekCalendar from "./WeekCalendar.jsx";
 
 const emptyForm = {
   subject: "",
@@ -72,18 +73,10 @@ export default function App() {
   const [filterDraft, setFilterDraft] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
-  const weekChoices = useMemo(
-    () =>
-      upcomingWeeks(8).map((range, index) => ({
-        value: range.weekStartDate,
-        label: weekChoiceLabel(range, { current: index === 0 }),
-      })),
-    [],
-  );
   const [goal, setGoalForm] = useState(() => ({
     subject: "",
     targetMinutes: "",
-    weekStart: upcomingWeeks(8)[0].weekStartDate,
+    weekStart: getWeekRange().weekStartDate,
   }));
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -491,20 +484,13 @@ export default function App() {
               <p className="hint">Monday–Sunday, Asia/Kolkata. Target minutes for one subject.</p>
             </div>
             <div className="goal-fields">
-              <label className="week-field">
-                Week
-                <select
+              <div className="week-field">
+                <span className="field-label">Week</span>
+                <WeekCalendar
                   value={goal.weekStart}
-                  onChange={(event) => setGoalForm((current) => ({ ...current, weekStart: event.target.value }))}
-                  required
-                >
-                  {weekChoices.map((choice) => (
-                    <option key={choice.value} value={choice.value}>
-                      {choice.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={(weekStart) => setGoalForm((current) => ({ ...current, weekStart }))}
+                />
+              </div>
               <label>
                 Subject
                 <input

@@ -1,4 +1,4 @@
-import { upcomingWeeks } from "./week.js";
+import { getWeekRange, goalWeek } from "./week.js";
 
 const SUBJECT_MAX = 80;
 const TOPIC_MAX = 160;
@@ -108,14 +108,10 @@ export function validateGoal(body) {
     value.targetMinutes = body.targetMinutes;
   }
 
-  const weeks = upcomingWeeks(8);
   const requested = body.weekStart;
-  const week =
-    requested == null || requested === ""
-      ? weeks[0]
-      : weeks.find((item) => item.weekStartDate === requested);
+  const week = requested == null || requested === "" ? getWeekRange() : goalWeek(requested);
   if (!week) {
-    errors.push("weekStart must be this week or one of the next 7 weeks");
+    errors.push("weekStart must be this week or a later week");
   } else {
     value.weekStart = week.weekStart;
     value.weekStartDate = week.weekStartDate;

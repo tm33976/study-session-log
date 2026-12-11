@@ -225,6 +225,18 @@ describe("weekly summary", () => {
     const all = await request(app).get("/api/summary");
     assert.equal(all.body.minutesLogged, 120);
 
+    const later = getWeekRange(new Date(Date.now() + 120 * 24 * 60 * 60 * 1000));
+    const far = await request(app)
+      .put("/api/goals")
+      .send({ subject: "Geology", targetMinutes: 40, weekStart: later.weekStartDate });
+    assert.equal(far.status, 200);
+    assert.equal(far.body.weekStart, later.weekStartDate);
+    const afterFar = await request(app).get("/api/summary");
+    assert.equal(
+      afterFar.body.bySubject.some((row) => row.subject === "Geology"),
+      false,
+    );
+
     const nextWeek = upcomingWeeks(8)[1];
     const future = await request(app)
       .put("/api/goals")
