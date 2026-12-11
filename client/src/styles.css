@@ -426,9 +426,13 @@ button.danger {
   color: var(--ink);
 }
 
+.day:disabled,
+.calendar-head button:disabled {
+  cursor: not-allowed;
+}
+
 .day:disabled {
   color: #b7c2be;
-  cursor: default;
 }
 
 .day[data-selected="true"] {
