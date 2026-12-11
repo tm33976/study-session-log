@@ -187,13 +187,15 @@ function restoreGoalTarget(summary, subject, targetMinutes) {
   return applyGoalTarget(summary, subject, targetMinutes);
 }
 
+function byNewest(a, b) {
+  const time = new Date(b.createdAt) - new Date(a.createdAt);
+  if (time) return time;
+  return String(b.id).localeCompare(String(a.id));
+}
+
 function insertSession(list, session) {
   if (list.some((item) => item.id === session.id)) return list;
-  return [session, ...list].sort((a, b) => {
-    const time = new Date(b.createdAt) - new Date(a.createdAt);
-    if (time) return time;
-    return String(b.id).localeCompare(String(a.id));
-  });
+  return [session, ...list].sort(byNewest);
 }
 
 function Banners({ error, status }) {
@@ -248,9 +250,14 @@ export default function App() {
     let cancelled = false;
     Promise.all([listSessions(), getSummary()])
       .then(([list, nextSummary]) => {
-        if (cancelled || dataEpoch.current !== epochAtStart) return;
-        setSessions(list);
-        setSummary(nextSummary);
+        if (cancelled) return;
+        setSessions((current) => {
+          if (dataEpoch.current === epochAtStart) return list;
+          const known = new Set(list.map((item) => item.id));
+          const extras = current.filter((item) => !known.has(item.id));
+          return [...extras, ...list].sort(byNewest);
+        });
+        setSummary((current) => (dataEpoch.current === epochAtStart || current == null ? nextSummary : current));
       })
       .catch((err) => {
         if (!cancelled && dataEpoch.current === epochAtStart) setError(errorText(err));
@@ -284,10 +291,13 @@ export default function App() {
     return sessions.filter((session) => session.subject.toLowerCase() === subject);
   }, [sessions, filter]);
 
-  async function refreshSummary(epochAtStart) {
+  async function refreshSaved(epochAtStart, ensure, excludeId) {
     try {
-      const nextSummary = await getSummary();
+      const [list, nextSummary] = await Promise.all([listSessions(), getSummary()]);
       if (dataEpoch.current !== epochAtStart) return;
+      const withSaved = ensure && !list.some((item) => item.id === ensure.id) ? [ensure, ...list] : list;
+      const nextList = excludeId ? withSaved.filter((item) => item.id !== excludeId) : withSaved;
+      setSessions(nextList.sort(byNewest));
       setSummary(nextSummary);
     } catch {
       // The change is already on screen. A later load can refresh the totals.
@@ -323,7 +333,7 @@ export default function App() {
       try {
         const updated = await updateSession(previousSession.id, body);
         setSessions((list) => replaceSession(list, updated));
-        await refreshSummary(epochAtStart);
+        await refreshSaved(epochAtStart, updated);
       } catch (err) {
         const currentRow = sessionsRef.current.find((item) => item.id === previousSession.id);
         if (currentRow && samePayload(currentRow, payloadFromSession(optimistic))) {
@@ -361,12 +371,12 @@ export default function App() {
         } catch (err) {
           setSessions((list) => list.map((item) => (item.id === optimistic.id ? created : item)));
           setError(errorText(err));
-          await refreshSummary(epochAtStart);
+          await refreshSaved(epochAtStart, created);
           return;
         }
       }
       setSessions((list) => list.map((item) => (item.id === optimistic.id || item.id === created.id ? saved : item)));
-      await refreshSummary(epochAtStart);
+      await refreshSaved(epochAtStart, saved);
     } catch (err) {
       const local = sessionsRef.current.find((item) => item.id === optimistic.id);
       if (local) {
@@ -418,7 +428,7 @@ export default function App() {
     if (isPendingId(session.id)) return;
     try {
       await deleteSession(session.id);
-      await refreshSummary(epochAtStart);
+      await refreshSaved(epochAtStart, null, session.id);
     } catch (err) {
       setSessions((list) => insertSession(list, session));
       setSummary((current) => applySessionDelta(current, null, session));
@@ -473,7 +483,7 @@ export default function App() {
     if (forCurrentWeek) setSummary((current) => applyGoalTarget(current, subject, targetMinutes));
     try {
       await setGoal({ subject, targetMinutes, weekStart });
-      if (forCurrentWeek) await refreshSummary(epochAtStart);
+      if (forCurrentWeek) await refreshSaved(epochAtStart);
     } catch (err) {
       if (forCurrentWeek) {
         setSummary((current) => {
