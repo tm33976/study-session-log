@@ -50,3 +50,35 @@ The React app talks only to this API. There is no login and no third-party servi
 | GET | `/api/summary?subject=` | Same summary for one subject |
 
 Invalid input returns `400` with an `error` message. A bad session id returns `400`. A missing session returns `404`. A database failure returns `500` with `Database error`.
+
+## Setup
+
+You need Node.js 18 or newer and a MongoDB database. That can be MongoDB running on your machine, or any database you can reach with a connection string.
+
+```bash
+cp .env.example .env
+```
+
+`.env.example` sets:
+
+- `PORT` — API port on your machine, default `5000`. Vercel does not use this.
+- `MONGO_URI` — MongoDB connection string
+- `VITE_API_URL` — leave empty. The client then calls `/api` on the same host. Vite reads it when the client is built.
+- `CLIENT_ORIGIN` — optional. Leave it unset when the browser and the API share one host.
+
+The sample URI is a local database:
+
+```text
+mongodb://127.0.0.1:27017/study-session-log
+```
+
+To use another database, put its connection string in `MONGO_URI`. Do not commit `.env`.
+
+Install dependencies in each app:
+
+```bash
+cd server
+npm install
+cd ../client
+npm install
+```
