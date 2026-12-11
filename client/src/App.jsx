@@ -22,9 +22,9 @@ const emptyForm = {
 };
 
 const tabs = [
+  { id: "week", label: "This week" },
   { id: "log", label: "Log" },
   { id: "sessions", label: "Sessions" },
-  { id: "week", label: "This week" },
 ];
 
 function errorText(error) {
