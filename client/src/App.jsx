@@ -549,9 +549,9 @@ export default function App() {
 }
 
 function WeekPanel({ summary, loading }) {
-  const rows = summary?.bySubject || [];
-  const logged = rows.filter((row) => row.minutesLogged > 0);
-  const comparable = logged.length > 0 && logged.every((row) => row.targetMinutes != null);
+  const rows = (summary?.bySubject || []).filter((row) => row.minutesLogged > 0);
+  const comparable = rows.length > 0 && rows.every((row) => row.targetMinutes != null);
+  const goalMinutes = comparable ? rows.reduce((sum, row) => sum + row.targetMinutes, 0) : null;
   return (
     <>
       <div className="panel-head">
@@ -569,7 +569,7 @@ function WeekPanel({ summary, loading }) {
         {comparable ? (
           <span>
             {" "}
-            done / {formatHours(summary.targetMinutes)} goal ({summary.minutesLogged} min of {summary.targetMinutes})
+            done / {formatHours(goalMinutes)} goal ({summary.minutesLogged} min of {goalMinutes})
           </span>
         ) : (
           <span> logged{summary ? ` (${summary.minutesLogged} min)` : ""}</span>
