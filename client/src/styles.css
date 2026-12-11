@@ -166,7 +166,7 @@ h1 {
 
 .panel { padding: 18px 18px 8px; margin-bottom: 18px; }
 
-.panel-head, .feed-head, .goal-line, .actions, .filter, .row-actions {
+.panel-head, .feed-head, .goal-line, .actions, .row-actions {
   display: flex;
   gap: 10px;
   align-items: center;
@@ -286,6 +286,30 @@ label {
   gap: 6px;
   font-size: 0.86rem;
   font-weight: 600;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-row input {
+  flex: 1 1 180px;
+  min-width: 0;
+  height: 44px;
+}
+
+.filter-row button {
+  height: 44px;
+  flex: 0 0 auto;
 }
 
 input, textarea {

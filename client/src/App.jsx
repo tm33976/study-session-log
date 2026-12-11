@@ -377,22 +377,23 @@ export default function App() {
               <h2>Sessions</h2>
             </div>
             <form className="filter" onSubmit={onFilter}>
-              <label>
-                Filter by subject
+              <label htmlFor="subject-filter">Filter by subject</label>
+              <div className="filter-row">
                 <input
+                  id="subject-filter"
                   value={filterDraft}
                   onChange={(event) => setFilterDraft(event.target.value)}
                   list="subjects"
                 />
-              </label>
-              <button className="primary" type="submit">
-                Show
-              </button>
-              {filter ? (
-                <button type="button" className="ghost" onClick={() => applyFilter("")}>
-                  All
+                <button className="primary" type="submit">
+                  Show
                 </button>
-              ) : null}
+                {filter ? (
+                  <button type="button" className="ghost" onClick={() => applyFilter("")}>
+                    All
+                  </button>
+                ) : null}
+              </div>
             </form>
           </div>
           {subjectOptions.length ? (
