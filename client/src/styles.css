@@ -58,17 +58,19 @@ button:disabled { cursor: wait; opacity: 0.65; }
   gap: 6px;
 }
 
-.nav button {
+.nav a {
+  display: flex;
+  align-items: center;
   min-height: 44px;
   padding: 0 12px;
-  border: 0;
   border-radius: 12px;
   background: transparent;
   color: #f4f1ea;
   text-align: left;
+  text-decoration: none;
 }
 
-.nav button[aria-current="page"] {
+.nav a[aria-current="page"] {
   background: #0c6e62;
   color: #f4fffc;
 }
@@ -612,8 +614,9 @@ button.chip[aria-pressed="true"] {
     padding: 12px;
   }
   .nav { flex-direction: row; width: 100%; }
-  .nav button {
+  .nav a {
     flex: 1 1 0;
+    justify-content: center;
     min-width: 0;
     padding: 8px 4px;
     font-size: 0.78rem;

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
   createSession,
   deleteSession,
@@ -23,11 +24,11 @@ const emptyForm = {
   mistakeFixed: false,
 };
 
-const tabs = [
-  { id: "dashboard", label: "Dashboard" },
-  { id: "week", label: "This week" },
-  { id: "log", label: "Log" },
-  { id: "sessions", label: "Sessions" },
+const pages = [
+  { id: "dashboard", label: "Dashboard", to: "/" },
+  { id: "week", label: "This week", to: "/week" },
+  { id: "log", label: "Log", to: "/log" },
+  { id: "sessions", label: "Sessions", to: "/sessions" },
 ];
 
 function errorText(error) {
@@ -53,11 +54,6 @@ function subjectHue(subject) {
   return hash;
 }
 
-function tabFromHash() {
-  const name = window.location.hash.replace("#", "");
-  return tabs.some((tab) => tab.id === name) ? name : "dashboard";
-}
-
 function replaceSession(list, session) {
   const index = list.findIndex((item) => item.id === session.id);
   if (index === -1) return [session, ...list];
@@ -66,8 +62,27 @@ function replaceSession(list, session) {
   return next;
 }
 
+function Banners({ error, status }) {
+  if (!error && !status) return null;
+  return (
+    <>
+      {error ? (
+        <p className="banner error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {status ? (
+        <p className="banner ok" role="status">
+          {status}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export default function App() {
-  const [tab, setTab] = useState(tabFromHash);
+  const location = useLocation();
+  const navigate = useNavigate();
   const [sessions, setSessions] = useState([]);
   const [summary, setSummary] = useState(null);
   const [filter, setFilter] = useState("");
@@ -129,12 +144,6 @@ export default function App() {
     return sessions.filter((session) => session.subject.toLowerCase() === subject);
   }, [sessions, filter]);
 
-  function openTab(next) {
-    setTab(next);
-    const url = `${window.location.pathname}${window.location.search}#${next}`;
-    window.history.replaceState(null, "", url);
-  }
-
   async function refreshSummary() {
     const epochAtStart = dataEpoch.current;
     const nextSummary = await getSummary();
@@ -194,7 +203,7 @@ export default function App() {
       mistakeFixed: session.mistakeFixed,
     });
     setStatus("");
-    openTab("log");
+    navigate("/log");
   }
 
   function onCancelEdit() {
@@ -281,6 +290,15 @@ export default function App() {
     }
   }
 
+  const path = location.pathname.length > 1 ? location.pathname.replace(/\/+$/, "") : location.pathname;
+  if (path !== location.pathname) {
+    return <Navigate to={`${path}${location.search}`} replace />;
+  }
+  if (path === "/" && location.hash) {
+    const page = pages.find((item) => item.id === location.hash.replace(/^#/, ""));
+    if (page) return <Navigate to={page.to} replace />;
+  }
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -288,37 +306,30 @@ export default function App() {
           <p className="mark">Study Session Log</p>
         </div>
         <nav className="nav" aria-label="Sections">
-          {tabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              id={`nav-${item.id}`}
-              aria-current={tab === item.id ? "page" : undefined}
-              onClick={() => openTab(item.id)}
-            >
+          {pages.map((item) => (
+            <NavLink key={item.id} id={`nav-${item.id}`} to={item.to} end>
               {item.label}
-            </button>
+            </NavLink>
           ))}
         </nav>
       </aside>
       <div className="main">
-      {tab === "dashboard" ? (
-        <Dashboard sessions={sessions} summary={summary} loading={loading} />
-      ) : null}
-
-      {error ? (
-        <p className="banner error" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {status ? (
-        <p className="banner ok" role="status">
-          {status}
-        </p>
-      ) : null}
-
-      {tab === "log" ? (
-        <section className="composer" id="panel-log" aria-labelledby="nav-log">
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <>
+              <Dashboard sessions={sessions} summary={summary} loading={loading} />
+              <Banners error={error} status={status} />
+            </>
+          }
+        />
+        <Route
+          path="/log"
+          element={
+            <>
+              <Banners error={error} status={status} />
+              <section className="composer" id="panel-log" aria-labelledby="nav-log">
           <p className="kicker">{editingId ? "Editing" : "New entry"}</p>
           <h2 id="session-form">{editingId ? "Edit session" : "Log a session"}</h2>
           <form onSubmit={onSubmit}>
@@ -391,11 +402,16 @@ export default function App() {
               ) : null}
             </div>
           </form>
-        </section>
-      ) : null}
-
-      {tab === "sessions" ? (
-        <section className="feed" id="panel-sessions" aria-labelledby="nav-sessions">
+              </section>
+            </>
+          }
+        />
+        <Route
+          path="/sessions"
+          element={
+            <>
+              <Banners error={error} status={status} />
+              <section className="feed" id="panel-sessions" aria-labelledby="nav-sessions">
           <div className="feed-head">
             <div>
               <p className="kicker">Log</p>
@@ -491,11 +507,16 @@ export default function App() {
               </article>
             ))}
           </div>
-        </section>
-      ) : null}
-
-      {tab === "week" ? (
-        <section className="panel" id="panel-week" aria-labelledby="nav-week">
+              </section>
+            </>
+          }
+        />
+        <Route
+          path="/week"
+          element={
+            <>
+              <Banners error={error} status={status} />
+              <section className="panel" id="panel-week" aria-labelledby="nav-week">
           <WeekPanel summary={summary} loading={loading} />
           <form className="goal" onSubmit={onSaveGoal}>
             <div className="goal-head">
@@ -540,8 +561,12 @@ export default function App() {
               </button>
             </div>
           </form>
-        </section>
-      ) : null}
+              </section>
+            </>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
 
       </div>
       <datalist id="subjects">
