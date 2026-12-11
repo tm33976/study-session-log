@@ -29,4 +29,10 @@ describe("Asia/Kolkata week", () => {
     assert.equal(range.weekStartDate, "2026-12-14");
     assert.equal(range.weekEndDate, "2026-12-20");
   });
+
+  test("converts minutes to hours", () => {
+    assert.equal(hoursFromMinutes(90), 1.5);
+    assert.equal(hoursFromMinutes(300), 5);
+    assert.equal(hoursFromMinutes(null), null);
+  });
 });
