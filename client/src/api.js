@@ -53,3 +53,29 @@ export function getSummary(subject) {
   const query = trimmed ? `?subject=${encodeURIComponent(trimmed)}` : "";
   return request(`/api/summary${query}`);
 }
+
+export function formatHours(minutes) {
+  if (minutes == null) return "";
+  const rounded = Math.round((minutes / 60) * 10) / 10;
+  return Number.isInteger(rounded) ? `${rounded} h` : `${rounded.toFixed(1)} h`;
+}
+
+export function formatWhen(iso) {
+  return new Date(iso).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+export function formatWeekDate(ymd) {
+  const [year, month, day] = ymd.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-IN", {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+}
