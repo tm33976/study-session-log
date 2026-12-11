@@ -70,4 +70,24 @@ describe("sessions", () => {
     assert.ok(res.body.id);
     assert.ok(res.body.createdAt);
   });
+
+  test("validation failure", async () => {
+    const cases = [
+      { body: payload({ subject: "  " }), pattern: /subject/i },
+      { body: payload({ topic: "" }), pattern: /topic/i },
+      { body: payload({ minutes: 0 }), pattern: /minutes/i },
+      { body: payload({ minutes: 601 }), pattern: /minutes/i },
+      { body: payload({ minutes: 1.5 }), pattern: /minutes/i },
+      { body: payload({ mistakeFixed: "yes" }), pattern: /mistakeFixed/i },
+    ];
+
+    for (const item of cases) {
+      const res = await request(app).post("/api/sessions").send(item.body);
+      assert.equal(res.status, 400, JSON.stringify(res.body));
+      const text = `${res.body.error} ${(res.body.details || []).join(" ")}`;
+      assert.match(text, item.pattern);
+    }
+
+    assert.equal(await Session.countDocuments(), 0);
+  });
 });
