@@ -5,9 +5,15 @@ import { goalsRouter } from "./routes/goals.js";
 import { summaryRouter } from "./routes/summary.js";
 import { errorHandler } from "./errorHandler.js";
 
+function clientCors(req, res, next) {
+  const origin = process.env.CLIENT_ORIGIN?.trim().replace(/\/$/, "");
+  const middleware = origin ? cors({ origin }) : cors();
+  return middleware(req, res, next);
+}
+
 export function createApp() {
   const app = express();
-  app.use(cors());
+  app.use(clientCors);
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/sessions", sessionsRouter);
   app.use("/api/goals", goalsRouter);
