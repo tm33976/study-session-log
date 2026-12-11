@@ -15,3 +15,12 @@ After you study, you forget what you covered and how long it took, so the next s
 - Set a weekly minute goal for a subject.
 - See hours logged this week compared with that goal.
 - The week runs Monday through Sunday in Asia/Kolkata.
+
+## Technologies
+
+- MongoDB
+- Express
+- React
+- Node
+
+The client is a React app built with Vite. The server uses Mongoose to talk to MongoDB.
