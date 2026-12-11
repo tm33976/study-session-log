@@ -90,4 +90,21 @@ describe("sessions", () => {
 
     assert.equal(await Session.countDocuments(), 0);
   });
+
+  test("filters the list by subject", async () => {
+    await request(app).post("/api/sessions").send(payload({ subject: "Physics" }));
+    await request(app)
+      .post("/api/sessions")
+      .send(payload({ subject: "History", topic: "Mauryan administration", minutes: 30 }));
+
+    const res = await request(app).get("/api/sessions").query({ subject: "history" });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 1);
+    assert.equal(res.body[0].subject, "History");
+    assert.equal(res.body[0].topic, "Mauryan administration");
+
+    const all = await request(app).get("/api/sessions");
+    assert.equal(all.status, 200);
+    assert.equal(all.body.length, 2);
+  });
 });
