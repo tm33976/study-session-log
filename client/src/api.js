@@ -35,3 +35,11 @@ export function listSessions(subject) {
 export function createSession(body) {
   return request("/api/sessions", { method: "POST", body: JSON.stringify(body) });
 }
+
+export function updateSession(id, body) {
+  return request(`/api/sessions/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+}
+
+export function deleteSession(id) {
+  return request(`/api/sessions/${id}`, { method: "DELETE" });
+}
