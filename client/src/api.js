@@ -25,3 +25,13 @@ async function request(path, options = {}) {
   }
   return data;
 }
+
+export function listSessions(subject) {
+  const trimmed = subject?.trim();
+  const query = trimmed ? `?subject=${encodeURIComponent(trimmed)}` : "";
+  return request(`/api/sessions${query}`);
+}
+
+export function createSession(body) {
+  return request("/api/sessions", { method: "POST", body: JSON.stringify(body) });
+}
