@@ -21,4 +21,12 @@ describe("Asia/Kolkata week", () => {
     assert.equal(range.weekStartDate, "2026-12-07");
     assert.equal(range.weekEndDate, "2026-12-13");
   });
+
+  test("starts the next week at Monday 00:00", () => {
+    // Monday 14 Dec 2026, 00:30 in Asia/Kolkata.
+    const monday = new Date("2026-12-13T19:00:00.000Z");
+    const range = getWeekRange(monday);
+    assert.equal(range.weekStartDate, "2026-12-14");
+    assert.equal(range.weekEndDate, "2026-12-20");
+  });
 });
