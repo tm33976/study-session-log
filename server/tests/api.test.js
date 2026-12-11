@@ -130,4 +130,18 @@ describe("sessions", () => {
     const after = await request(app).get("/api/sessions");
     assert.equal(after.body[0].minutes, 60);
   });
+
+  test("deletes a session", async () => {
+    const created = await request(app).post("/api/sessions").send(payload());
+    const removed = await request(app).delete(`/api/sessions/${created.body.id}`);
+    assert.equal(removed.status, 200);
+    assert.equal(removed.body.message, "Session deleted");
+
+    const list = await request(app).get("/api/sessions");
+    assert.equal(list.body.length, 0);
+
+    const missing = await request(app).delete(`/api/sessions/${created.body.id}`);
+    assert.equal(missing.status, 404);
+    assert.match(missing.body.error, /not found/i);
+  });
 });
