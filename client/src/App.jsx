@@ -11,7 +11,7 @@ import {
   setGoal,
   updateSession,
 } from "./api.js";
-import { getWeekRange } from "../../server/src/week.js";
+import { getWeekRange, hoursFromMinutes } from "../../server/src/week.js";
 import WeekCalendar from "./WeekCalendar.jsx";
 
 const emptyForm = {
@@ -62,6 +62,140 @@ function replaceSession(list, session) {
   return next;
 }
 
+function textOrNull(value) {
+  const trimmed = typeof value === "string" ? value.trim() : "";
+  return trimmed || null;
+}
+
+function isPendingId(id) {
+  return String(id).startsWith("pending-");
+}
+
+function formIsBlank(form) {
+  return (
+    !form.subject &&
+    !form.topic &&
+    !form.minutes &&
+    !form.note &&
+    !form.nextTime &&
+    !form.mistake &&
+    !form.mistakeFixed
+  );
+}
+
+function sessionFromForm(body, base) {
+  return {
+    id: base?.id || `pending-${crypto.randomUUID()}`,
+    subject: body.subject,
+    topic: body.topic,
+    minutes: body.minutes,
+    note: textOrNull(body.note),
+    nextTime: textOrNull(body.nextTime),
+    mistake: textOrNull(body.mistake),
+    mistakeFixed: Boolean(body.mistakeFixed),
+    createdAt: base?.createdAt || new Date().toISOString(),
+  };
+}
+
+function payloadFromSession(session) {
+  return {
+    subject: session.subject,
+    topic: session.topic,
+    minutes: session.minutes,
+    note: session.note || "",
+    nextTime: session.nextTime || "",
+    mistake: session.mistake || "",
+    mistakeFixed: Boolean(session.mistakeFixed),
+  };
+}
+
+function samePayload(session, body) {
+  const current = payloadFromSession(session);
+  return (
+    current.subject === body.subject &&
+    current.topic === body.topic &&
+    current.minutes === body.minutes &&
+    current.note === body.note &&
+    current.nextTime === body.nextTime &&
+    current.mistake === body.mistake &&
+    current.mistakeFixed === body.mistakeFixed
+  );
+}
+
+function inCurrentWeek(iso) {
+  const week = getWeekRange();
+  const time = new Date(iso).getTime();
+  return time >= week.weekStart.getTime() && time < week.weekEnd.getTime();
+}
+
+function summaryWithRows(summary, bySubject) {
+  const minutesLogged = bySubject.reduce((sum, row) => sum + row.minutesLogged, 0);
+  const goals = bySubject.filter((row) => row.targetMinutes != null);
+  const targetMinutes = goals.length ? goals.reduce((sum, row) => sum + row.targetMinutes, 0) : null;
+  return {
+    ...summary,
+    minutesLogged,
+    targetMinutes,
+    hoursLogged: hoursFromMinutes(minutesLogged),
+    targetHours: hoursFromMinutes(targetMinutes),
+    bySubject: bySubject
+      .map((row) => ({
+        ...row,
+        hoursLogged: hoursFromMinutes(row.minutesLogged),
+        targetHours: hoursFromMinutes(row.targetMinutes),
+      }))
+      .sort((a, b) => a.subject.localeCompare(b.subject)),
+  };
+}
+
+function addMinutes(summary, subject, minutes) {
+  if (!summary || !minutes) return summary;
+  const key = subject.toLowerCase();
+  const bySubject = summary.bySubject.map((row) => ({ ...row }));
+  const existing = bySubject.find((row) => row.subject.toLowerCase() === key);
+  if (existing) existing.minutesLogged = Math.max(0, existing.minutesLogged + minutes);
+  else if (minutes > 0) bySubject.push({ subject, minutesLogged: minutes, targetMinutes: null });
+  return summaryWithRows(summary, bySubject);
+}
+
+function applySessionDelta(summary, before, after) {
+  let next = summary;
+  if (before && inCurrentWeek(before.createdAt)) next = addMinutes(next, before.subject, -before.minutes);
+  if (after && inCurrentWeek(after.createdAt)) next = addMinutes(next, after.subject, after.minutes);
+  return next;
+}
+
+function applyGoalTarget(summary, subject, targetMinutes) {
+  if (!summary) return summary;
+  const key = subject.toLowerCase();
+  const bySubject = summary.bySubject.map((row) => ({ ...row }));
+  const index = bySubject.findIndex((row) => row.subject.toLowerCase() === key);
+  if (index === -1) bySubject.push({ subject, minutesLogged: 0, targetMinutes });
+  else bySubject[index] = { ...bySubject[index], subject, targetMinutes };
+  return summaryWithRows(summary, bySubject);
+}
+
+function restoreGoalTarget(summary, subject, targetMinutes) {
+  if (!summary) return summary;
+  if (targetMinutes == null) {
+    const key = subject.toLowerCase();
+    const bySubject = summary.bySubject.map((row) =>
+      row.subject.toLowerCase() === key ? { ...row, targetMinutes: null } : row,
+    );
+    return summaryWithRows(summary, bySubject);
+  }
+  return applyGoalTarget(summary, subject, targetMinutes);
+}
+
+function insertSession(list, session) {
+  if (list.some((item) => item.id === session.id)) return list;
+  return [session, ...list].sort((a, b) => {
+    const time = new Date(b.createdAt) - new Date(a.createdAt);
+    if (time) return time;
+    return String(b.id).localeCompare(String(a.id));
+  });
+}
+
 function Banners({ error, status }) {
   if (!error && !status) return null;
   return (
@@ -97,11 +231,17 @@ export default function App() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
-  const [deleting, setDeleting] = useState(false);
   const dialogRef = useRef(null);
   const dataEpoch = useRef(0);
+  const sessionsRef = useRef(sessions);
+  const formRef = useRef(form);
+  const editingRef = useRef(editingId);
+  const goalRef = useRef(goal);
+  sessionsRef.current = sessions;
+  formRef.current = form;
+  editingRef.current = editingId;
+  goalRef.current = goal;
 
   useEffect(() => {
     const epochAtStart = dataEpoch.current;
@@ -144,11 +284,14 @@ export default function App() {
     return sessions.filter((session) => session.subject.toLowerCase() === subject);
   }, [sessions, filter]);
 
-  async function refreshSummary() {
-    const epochAtStart = dataEpoch.current;
-    const nextSummary = await getSummary();
-    if (dataEpoch.current !== epochAtStart) return;
-    setSummary(nextSummary);
+  async function refreshSummary(epochAtStart) {
+    try {
+      const nextSummary = await getSummary();
+      if (dataEpoch.current !== epochAtStart) return;
+      setSummary(nextSummary);
+    } catch {
+      // The change is already on screen. A later load can refresh the totals.
+    }
   }
 
   function updateField(event) {
@@ -161,33 +304,78 @@ export default function App() {
 
   async function onSubmit(event) {
     event.preventDefault();
+    const body = sessionBody(form);
     dataEpoch.current += 1;
     const epochAtStart = dataEpoch.current;
-    setSaving(true);
     setError("");
-    setStatus("");
-    try {
-      const body = sessionBody(form);
-      if (editingId) {
-        const updated = await updateSession(editingId, body);
-        if (dataEpoch.current !== epochAtStart) return;
-        setSessions((list) => replaceSession(list, updated));
-        setStatus("Session updated.");
-      } else {
-        const created = await createSession(body);
-        const list = await listSessions();
-        if (dataEpoch.current !== epochAtStart) return;
-        const saved = list.some((item) => item.id === created.id) ? list : [created, ...list];
-        setSessions(saved);
-        setStatus("Session logged.");
-      }
+
+    if (editingId) {
+      const previousSession = sessions.find((item) => item.id === editingId);
+      if (!previousSession) return;
+      const optimistic = sessionFromForm(body, previousSession);
+      const previousForm = form;
+      setSessions((list) => replaceSession(list, optimistic));
+      setSummary((current) => applySessionDelta(current, previousSession, optimistic));
       setForm(emptyForm);
       setEditingId(null);
-      await refreshSummary();
+      setStatus("Session updated.");
+      if (isPendingId(previousSession.id)) return;
+      try {
+        const updated = await updateSession(previousSession.id, body);
+        setSessions((list) => replaceSession(list, updated));
+        await refreshSummary(epochAtStart);
+      } catch (err) {
+        const currentRow = sessionsRef.current.find((item) => item.id === previousSession.id);
+        if (currentRow && samePayload(currentRow, payloadFromSession(optimistic))) {
+          setSessions((list) => replaceSession(list, previousSession));
+          setSummary((current) => applySessionDelta(current, optimistic, previousSession));
+        }
+        if (formIsBlank(formRef.current) && editingRef.current == null) {
+          setForm(previousForm);
+          setEditingId(previousSession.id);
+        }
+        setStatus((current) => (current === "Session updated." ? "" : current));
+        setError(errorText(err));
+      }
+      return;
+    }
+
+    const optimistic = sessionFromForm(body);
+    const previousForm = form;
+    setSessions((list) => [optimistic, ...list]);
+    setSummary((current) => applySessionDelta(current, null, optimistic));
+    setForm(emptyForm);
+    setEditingId(null);
+    setStatus("Session logged.");
+    try {
+      const created = await createSession(body);
+      const local = sessionsRef.current.find((item) => item.id === optimistic.id);
+      if (!local) {
+        deleteSession(created.id).catch(() => {});
+        return;
+      }
+      let saved = created;
+      if (!samePayload(local, body)) {
+        try {
+          saved = await updateSession(created.id, payloadFromSession(local));
+        } catch (err) {
+          setSessions((list) => list.map((item) => (item.id === optimistic.id ? created : item)));
+          setError(errorText(err));
+          await refreshSummary(epochAtStart);
+          return;
+        }
+      }
+      setSessions((list) => list.map((item) => (item.id === optimistic.id || item.id === created.id ? saved : item)));
+      await refreshSummary(epochAtStart);
     } catch (err) {
+      const local = sessionsRef.current.find((item) => item.id === optimistic.id);
+      if (local) {
+        setSessions((list) => list.filter((item) => item.id !== optimistic.id));
+        setSummary((current) => applySessionDelta(current, local, null));
+        if (formIsBlank(formRef.current) && editingRef.current == null) setForm(previousForm);
+      }
+      setStatus((current) => (current === "Session logged." ? "" : current));
       setError(errorText(err));
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -221,22 +409,21 @@ export default function App() {
     if (!session) return;
     dataEpoch.current += 1;
     const epochAtStart = dataEpoch.current;
-    setDeleting(true);
+    setPendingDelete(null);
+    if (editingId === session.id) onCancelEdit();
+    setSessions((list) => list.filter((item) => item.id !== session.id));
+    setSummary((current) => applySessionDelta(current, session, null));
     setError("");
-    setStatus("");
+    setStatus("Session deleted.");
+    if (isPendingId(session.id)) return;
     try {
       await deleteSession(session.id);
-      if (dataEpoch.current !== epochAtStart) return;
-      if (editingId === session.id) onCancelEdit();
-      setSessions((list) => list.filter((item) => item.id !== session.id));
-      setPendingDelete(null);
-      setStatus("Session deleted.");
-      await refreshSummary();
+      await refreshSummary(epochAtStart);
     } catch (err) {
+      setSessions((list) => insertSession(list, session));
+      setSummary((current) => applySessionDelta(current, null, session));
+      setStatus((current) => (current === "Session deleted." ? "" : current));
       setError(errorText(err));
-      setPendingDelete(null);
-    } finally {
-      setDeleting(false);
     }
   }
 
@@ -270,23 +457,37 @@ export default function App() {
 
   async function onSaveGoal(event) {
     event.preventDefault();
+    const subject = goal.subject.trim();
+    const targetMinutes = Number(goal.targetMinutes);
+    const weekStart = goal.weekStart;
+    const previousGoal = goal;
+    const previousTarget = summary?.bySubject?.find(
+      (row) => row.subject.toLowerCase() === subject.toLowerCase(),
+    )?.targetMinutes;
+    const forCurrentWeek = weekStart === getWeekRange().weekStartDate;
     dataEpoch.current += 1;
-    setSaving(true);
+    const epochAtStart = dataEpoch.current;
     setError("");
-    setStatus("");
+    setStatus("Weekly goal saved.");
+    setGoalForm({ subject: "", targetMinutes: "", weekStart });
+    if (forCurrentWeek) setSummary((current) => applyGoalTarget(current, subject, targetMinutes));
     try {
-      await setGoal({
-        subject: goal.subject.trim(),
-        targetMinutes: Number(goal.targetMinutes),
-        weekStart: goal.weekStart,
-      });
-      setStatus("Weekly goal saved.");
-      setGoalForm({ subject: "", targetMinutes: "", weekStart: goal.weekStart });
-      await refreshSummary();
+      await setGoal({ subject, targetMinutes, weekStart });
+      if (forCurrentWeek) await refreshSummary(epochAtStart);
     } catch (err) {
+      if (forCurrentWeek) {
+        setSummary((current) => {
+          const row = current?.bySubject?.find((item) => item.subject.toLowerCase() === subject.toLowerCase());
+          if (row && row.targetMinutes !== targetMinutes) return current;
+          return restoreGoalTarget(current, subject, previousTarget ?? null);
+        });
+      }
+      const currentGoal = goalRef.current;
+      if (!currentGoal.subject && !currentGoal.targetMinutes && currentGoal.weekStart === weekStart) {
+        setGoalForm(previousGoal);
+      }
+      setStatus((current) => (current === "Weekly goal saved." ? "" : current));
       setError(errorText(err));
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -392,8 +593,8 @@ export default function App() {
               </label>
             </div>
             <div className="actions">
-              <button className="primary" type="submit" disabled={saving}>
-                {saving ? "Saving…" : editingId ? "Save changes" : "Add session"}
+              <button className="primary" type="submit">
+                {editingId ? "Save changes" : "Add session"}
               </button>
               {editingId ? (
                 <button type="button" className="ghost" onClick={onCancelEdit}>
@@ -556,7 +757,7 @@ export default function App() {
                   required
                 />
               </label>
-              <button className="primary" type="submit" disabled={saving}>
+              <button className="primary" type="submit">
                 Save goal
               </button>
             </div>
@@ -580,9 +781,6 @@ export default function App() {
         className="confirm"
         aria-labelledby="delete-title"
         onClose={() => setPendingDelete(null)}
-        onCancel={(event) => {
-          if (deleting) event.preventDefault();
-        }}
       >
         <form onSubmit={onConfirmDelete}>
           <h2 id="delete-title">Delete this session?</h2>
@@ -592,11 +790,11 @@ export default function App() {
               : "This session will be removed from the log."}
           </p>
           <div className="actions">
-            <button type="button" className="ghost" onClick={() => setPendingDelete(null)} disabled={deleting}>
+            <button type="button" className="ghost" onClick={() => setPendingDelete(null)}>
               Keep it
             </button>
-            <button className="danger" type="submit" disabled={deleting}>
-              {deleting ? "Deleting…" : "Delete session"}
+            <button className="danger" type="submit">
+              Delete session
             </button>
           </div>
         </form>
