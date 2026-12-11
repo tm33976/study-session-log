@@ -82,3 +82,33 @@ export function validateSession(body, { partial = false } = {}) {
 
   return { errors, value };
 }
+
+export function validateGoal(body) {
+  if (!isPlainObject(body)) {
+    return { errors: ["Request body must be a JSON object"], value: {} };
+  }
+
+  const errors = [];
+  const value = {};
+
+  if (typeof body.subject !== "string" || !body.subject.trim()) {
+    errors.push("subject is required");
+  } else if (body.subject.trim().length > SUBJECT_MAX) {
+    errors.push("subject must be 80 characters or fewer");
+  } else {
+    value.subject = body.subject.trim();
+    value.subjectKey = value.subject.toLowerCase();
+  }
+
+  if (!Number.isInteger(body.targetMinutes) || body.targetMinutes < 1 || body.targetMinutes > TARGET_MINUTES_MAX) {
+    errors.push("targetMinutes must be a whole number from 1 to 10080");
+  } else {
+    value.targetMinutes = body.targetMinutes;
+  }
+
+  return { errors, value };
+}
+
+export function subjectKey(subject) {
+  return subject.trim().toLowerCase();
+}
