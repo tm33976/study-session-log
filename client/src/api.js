@@ -1,0 +1,27 @@
+const base = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+
+async function request(path, options = {}) {
+  const response = await fetch(`${base}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+  });
+  const text = await response.text();
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
+  }
+  if (!response.ok) {
+    const error = new Error(data?.error || `Request failed (${response.status})`);
+    error.details = data?.details || [];
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
