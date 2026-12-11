@@ -96,3 +96,140 @@ h2 { margin: 0 0 12px; font-size: 1.35rem; }
   flex-wrap: wrap;
 }
 
+.week-head p, .minutes { margin: 0; color: var(--muted); }
+
+.week-total {
+  margin: 8px 0 14px;
+  font-size: 1.35rem;
+}
+
+.week-total strong {
+  font-family: Georgia, Palatino, serif;
+  font-size: 2rem;
+}
+
+.goals, .sessions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.goals li + li { margin-top: 12px; }
+
+.bar {
+  height: 8px;
+  margin-top: 6px;
+  background: #f0e4d2;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  font-size: 0.92rem;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #d9c8b0;
+  border-radius: 2px;
+  background: #fff;
+}
+
+textarea { resize: vertical; }
+
+label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+label.check input { width: auto; }
+
+button {
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+button:disabled { opacity: 0.6; cursor: wait; }
+
+button.ghost, button.danger {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+button.danger { color: var(--danger); }
+
+.section-gap { margin-top: 28px; }
+
+.filter label { margin: 0; min-width: 180px; }
+
+.log { min-height: 240px; }
+
+.session {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  padding: 14px 0 14px 12px;
+  border-top: 1px solid var(--line);
+  border-left: 3px solid #efd3cc;
+}
+
+.session-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.session-title span:first-child { font-weight: 700; }
+
+.meta, .note, .detail { margin: 4px 0 0; }
+
+.detail span {
+  display: inline-block;
+  min-width: 4.5rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dot { margin: 0 6px; color: #b7aa98; }
+
+em.fixed, em.open {
+  margin-left: 8px;
+  font-style: normal;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+em.fixed { color: var(--good); }
+em.open { color: var(--open); }
+
+.row-actions { align-items: flex-start; justify-content: flex-end; }
+
+@media (max-width: 860px) {
+  .layout, .session { grid-template-columns: 1fr; }
+  .page { width: min(100% - 20px, 1080px); }
+}
