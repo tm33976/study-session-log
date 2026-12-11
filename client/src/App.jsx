@@ -24,6 +24,7 @@ const emptyForm = {
 };
 
 const tabs = [
+  { id: "dashboard", label: "Dashboard" },
   { id: "week", label: "This week" },
   { id: "log", label: "Log" },
   { id: "sessions", label: "Sessions" },
@@ -54,7 +55,7 @@ function subjectHue(subject) {
 
 function tabFromHash() {
   const name = window.location.hash.replace("#", "");
-  return tabs.some((tab) => tab.id === name) ? name : "log";
+  return tabs.some((tab) => tab.id === name) ? name : "dashboard";
 }
 
 function replaceSession(list, session) {
@@ -302,6 +303,10 @@ export default function App() {
         </nav>
       </aside>
       <div className="main">
+      {tab === "dashboard" ? (
+        <Dashboard sessions={sessions} summary={summary} loading={loading} />
+      ) : null}
+
       {error ? (
         <p className="banner error" role="alert">
           {error}
@@ -573,6 +578,114 @@ export default function App() {
         </form>
       </dialog>
     </div>
+  );
+}
+
+function Dashboard({ sessions, summary, loading }) {
+  const stats = useMemo(() => {
+    const week = getWeekRange();
+    const thisWeek = sessions.filter((session) => {
+      const time = new Date(session.createdAt).getTime();
+      return time >= week.weekStart.getTime() && time < week.weekEnd.getTime();
+    });
+    const totalMinutes = sessions.reduce((sum, session) => sum + session.minutes, 0);
+    const subjects = new Map();
+    for (const session of sessions) {
+      const key = session.subject.toLowerCase();
+      const row = subjects.get(key) || { subject: session.subject, minutes: 0 };
+      row.minutes += session.minutes;
+      subjects.set(key, row);
+    }
+    const mistakes = sessions.filter((session) => session.mistake);
+    return {
+      totalSessions: sessions.length,
+      totalMinutes,
+      weekSessions: thisWeek.length,
+      weekMinutes: summary?.minutesLogged ?? thisWeek.reduce((sum, session) => sum + session.minutes, 0),
+      weekGoal: summary?.targetMinutes ?? null,
+      average: sessions.length ? Math.round(totalMinutes / sessions.length) : 0,
+      subjects: [...subjects.values()].sort(
+        (a, b) => b.minutes - a.minutes || a.subject.localeCompare(b.subject),
+      ),
+      mistakes: mistakes.length,
+      fixed: mistakes.filter((session) => session.mistakeFixed).length,
+      recent: [...sessions]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt) || b.id.localeCompare(a.id))
+        .slice(0, 8),
+    };
+  }, [sessions, summary]);
+
+  return (
+    <section className="panel" id="panel-dashboard" aria-labelledby="nav-dashboard">
+      <p className="kicker">Overview</p>
+      <h2>Dashboard</h2>
+      {loading && sessions.length === 0 ? <p className="hint">Loading…</p> : null}
+      <div className="metrics">
+        <article className="metric">
+          <span>Total sessions</span>
+          <strong>{stats.totalSessions}</strong>
+        </article>
+        <article className="metric">
+          <span>Total time</span>
+          <strong>{formatHours(stats.totalMinutes) || "0 h"}</strong>
+          <small>{stats.totalMinutes} min</small>
+        </article>
+        <article className="metric">
+          <span>This week</span>
+          <strong>{formatHours(stats.weekMinutes) || "0 h"}</strong>
+          <small>
+            {stats.weekMinutes} min
+            {stats.weekGoal != null ? ` of ${stats.weekGoal} goal` : " · no goal"}
+          </small>
+        </article>
+        <article className="metric">
+          <span>Sessions this week</span>
+          <strong>{stats.weekSessions}</strong>
+        </article>
+        <article className="metric">
+          <span>Average session</span>
+          <strong>{stats.average} min</strong>
+        </article>
+        <article className="metric">
+          <span>Mistakes</span>
+          <strong>{stats.mistakes}</strong>
+          <small>{stats.fixed} fixed</small>
+        </article>
+      </div>
+      <h3>Subjects</h3>
+      {stats.subjects.length ? (
+        <ul className="dash-list">
+          {stats.subjects.map((row) => (
+            <li key={row.subject}>
+              <span>{row.subject}</span>
+              <span>
+                {row.minutes} min · {formatHours(row.minutes)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="empty">No subjects yet.</p>
+      )}
+      <h3>Recent activity</h3>
+      {stats.recent.length ? (
+        <ul className="dash-list">
+          {stats.recent.map((session) => (
+            <li key={session.id}>
+              <span>
+                <strong>{session.subject}</strong> · {session.topic}
+              </span>
+              <span>
+                {session.minutes} min · {formatWhen(session.createdAt)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="empty">No sessions yet.</p>
+      )}
+      {stats.totalSessions > 0 && stats.mistakes === 0 ? <p className="hint">No mistakes logged.</p> : null}
+    </section>
   );
 }
 

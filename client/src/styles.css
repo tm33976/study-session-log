@@ -190,6 +190,56 @@ h1 {
 
 .week-total span { color: var(--muted); }
 
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 14px 0 8px;
+}
+
+.metric {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.metric span,
+.metric small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.metric strong {
+  display: block;
+  margin: 4px 0;
+  font-family: Georgia, "Iowan Old Style", Palatino, serif;
+  font-size: 1.6rem;
+  font-weight: 560;
+  line-height: 1;
+}
+
+.dash-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.dash-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.dash-list li span:last-child {
+  color: var(--muted);
+  text-align: right;
+}
+
 .subject-grid, .sessions {
   display: grid;
   gap: 12px;
@@ -569,7 +619,7 @@ button.chip[aria-pressed="true"] {
     flex: 1 1 0;
     min-width: 0;
     padding: 8px 4px;
-    font-size: 0.92rem;
+    font-size: 0.78rem;
     text-align: center;
     white-space: nowrap;
   }
