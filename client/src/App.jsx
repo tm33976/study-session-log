@@ -260,34 +260,27 @@ export default function App() {
   }
 
   return (
-    <div className="shell">
-      <header className="hero">
-        <div>
+    <div className="app">
+      <aside className="sidebar">
+        <div className="brand">
           <p className="mark">Study Session Log</p>
-          <h1>Remember what you studied.</h1>
-          <p className="lede">
-            Write the subject, the topic, and the minutes before you close the book. Next time starts from this note.
-          </p>
+          <p className="sidebar-title">Remember what you studied.</p>
         </div>
-      </header>
-
-      <div className="tabs" role="tablist" aria-label="Sections">
-        {tabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            id={`tab-${item.id}`}
-            aria-selected={tab === item.id}
-            aria-controls={`panel-${item.id}`}
-            tabIndex={tab === item.id ? 0 : -1}
-            onClick={() => openTab(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
+        <nav className="nav" aria-label="Sections">
+          {tabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              id={`nav-${item.id}`}
+              aria-current={tab === item.id ? "page" : undefined}
+              onClick={() => openTab(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      </aside>
+      <div className="main">
       {error ? (
         <p className="banner error" role="alert">
           {error}
@@ -300,7 +293,7 @@ export default function App() {
       ) : null}
 
       {tab === "log" ? (
-        <section className="composer" id="panel-log" role="tabpanel" aria-labelledby="tab-log">
+        <section className="composer" id="panel-log" aria-labelledby="nav-log">
           <p className="kicker">{editingId ? "Editing" : "New entry"}</p>
           <h2 id="session-form">{editingId ? "Edit session" : "Log a session"}</h2>
           <form onSubmit={onSubmit}>
@@ -377,7 +370,7 @@ export default function App() {
       ) : null}
 
       {tab === "sessions" ? (
-        <section className="feed" id="panel-sessions" role="tabpanel" aria-labelledby="tab-sessions">
+        <section className="feed" id="panel-sessions" aria-labelledby="nav-sessions">
           <div className="feed-head">
             <div>
               <p className="kicker">Log</p>
@@ -476,7 +469,7 @@ export default function App() {
       ) : null}
 
       {tab === "week" ? (
-        <section className="panel" id="panel-week" role="tabpanel" aria-labelledby="tab-week">
+        <section className="panel" id="panel-week" aria-labelledby="nav-week">
           <WeekPanel summary={summary} loading={loading} />
           <form className="goal" onSubmit={onSaveGoal}>
             <div className="goal-head">
@@ -517,6 +510,7 @@ export default function App() {
         </section>
       ) : null}
 
+      </div>
       <datalist id="subjects">
         {subjectOptions.map((subject) => (
           <option key={subject} value={subject} />
