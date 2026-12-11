@@ -43,3 +43,13 @@ export function updateSession(id, body) {
 export function deleteSession(id) {
   return request(`/api/sessions/${id}`, { method: "DELETE" });
 }
+
+export function setGoal(body) {
+  return request("/api/goals", { method: "PUT", body: JSON.stringify(body) });
+}
+
+export function getSummary(subject) {
+  const trimmed = subject?.trim();
+  const query = trimmed ? `?subject=${encodeURIComponent(trimmed)}` : "";
+  return request(`/api/summary${query}`);
+}
