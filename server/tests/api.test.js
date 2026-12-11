@@ -144,4 +144,14 @@ describe("sessions", () => {
     assert.equal(missing.status, 404);
     assert.match(missing.body.error, /not found/i);
   });
+
+  test("rejects a bad id", async () => {
+    const patched = await request(app).patch("/api/sessions/not-an-id").send({ minutes: 10 });
+    assert.equal(patched.status, 400);
+    assert.match(patched.body.error, /invalid session id/i);
+
+    const removed = await request(app).delete("/api/sessions/not-an-id");
+    assert.equal(removed.status, 400);
+    assert.match(removed.body.error, /invalid session id/i);
+  });
 });
