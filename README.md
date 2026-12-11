@@ -107,3 +107,81 @@ Open `http://localhost:5173`. The Vite dev server proxies `/api` to the API. Lea
 
 For a one-off API start without file watching, run `npm start` inside `server`.
 
+## Deploy
+
+One Vercel project serves the React client and the Express API. MongoDB is Atlas, through `MONGO_URI`. The database password stays in the Vercel environment, never in git. Do not commit `.env`.
+
+Set these on that Vercel project:
+
+- `MONGO_URI` — the Atlas connection string. The password belongs only here.
+- `VITE_API_URL` — leave it unset. The built client calls `/api` on this same host, including preview deployments. Vite inlines the value at build time. Do not set it to localhost.
+- `CLIENT_ORIGIN` — not needed. The page and the API share one origin. Set it to the site origin only if the browser is on a different host; the API then allows that origin.
+
+`PORT` is not a Vercel variable.
+
+This repo is the project root. The build publishes the client, and `/api` runs the Express app. Allow Atlas to accept connections from Vercel. No second host is required.
+
+### Tests
+
+From the `server` folder:
+
+```bash
+npm test
+```
+
+The tests use `mongodb-memory-server`. You do not need a running MongoDB to run them. The first run downloads a MongoDB binary. The suite covers creating a session, validation failure, filtering the list by subject, updating a session, deleting a session, and the weekly summary.
+
+## Screenshots
+
+Placeholder. Add a screenshot of the running app here before submission. It should show the session form, the session list (with next time and mistake), and the weekly hours-done versus goal.
+
+<!-- Replace this note with:
+![Study Session Log](docs/screenshots/app.png)
+-->
+
+## KNOWN_LIMITATIONS
+
+Known limitations:
+
+- No login. Anyone who can open the app can read and change the log.
+- Single user. There are no accounts. Every session shares one database.
+- No email import. Sessions are typed in by hand.
+
+## AI development experience
+
+These five entries must be filled by the author from real sessions before submission. Use Code0 (https://marketplace.visualstudio.com/items?itemName=frigga.code0), then write what happened in that session. They are blank on purpose.
+
+### 1.
+
+- Task:
+- How Code0 helped:
+- What I verified myself:
+- Outcome:
+
+### 2.
+
+- Task:
+- How Code0 helped:
+- What I verified myself:
+- Outcome:
+
+### 3.
+
+- Task:
+- How Code0 helped:
+- What I verified myself:
+- Outcome:
+
+### 4.
+
+- Task:
+- How Code0 helped:
+- What I verified myself:
+- Outcome:
+
+### 5.
+
+- Task:
+- How Code0 helped:
+- What I verified myself:
+- Outcome:
