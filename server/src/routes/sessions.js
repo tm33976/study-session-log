@@ -88,3 +88,19 @@ sessionsRouter.patch(
     res.json(serialize(doc));
   }),
 );
+
+sessionsRouter.delete(
+  "/:id",
+  asyncHandler(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      badId(res);
+      return;
+    }
+    const doc = await Session.findByIdAndDelete(req.params.id);
+    if (!doc) {
+      res.status(404).json({ error: "Session not found" });
+      return;
+    }
+    res.json({ message: "Session deleted" });
+  }),
+);
