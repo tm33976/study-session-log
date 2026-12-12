@@ -501,6 +501,12 @@ export default function App() {
     }
   }
 
+  const [statusPath, setStatusPath] = useState(location.pathname);
+  if (statusPath !== location.pathname) {
+    setStatusPath(location.pathname);
+    if (status === "Session deleted.") setStatus("");
+  }
+
   const path = location.pathname.length > 1 ? location.pathname.replace(/\/+$/, "") : location.pathname;
   if (path !== location.pathname) {
     return <Navigate to={`${path}${location.search}`} replace />;
